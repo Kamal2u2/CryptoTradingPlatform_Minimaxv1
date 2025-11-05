@@ -25,6 +25,7 @@ import {
   type SignalHistoryEntry,
   type NotificationSettings
 } from './utils/tradingEnhancements';
+import ProfessionalSignalDashboard from './components/ProfessionalSignalDashboard';
 import {
   requestNotificationPermission,
   showBrowserNotification,
@@ -323,6 +324,23 @@ function App() {
               onNotificationSettingsChange={handleNotificationSettingsChange}
             />
           )}
+
+          {/* Professional Signal Monitoring System */}
+          <div className="bg-gray-900 rounded-lg border border-gray-700">
+            <div className="px-6 py-4 bg-gray-800 border-b border-gray-700">
+              <div className="flex items-center justify-between">
+                <h3 className="text-lg font-semibold text-white">
+                  🚀 Professional Signal Monitoring System
+                </h3>
+                <div className="text-xs text-gray-400">
+                  Real-time WebSocket monitoring with multi-layer exit strategies
+                </div>
+              </div>
+            </div>
+            <div className="p-6">
+              <ProfessionalSignalDashboard onSignalUpdate={() => {}} />
+            </div>
+          </div>
 
           {/* Trading Chart */}
           {tradingData && tradingResults && (
