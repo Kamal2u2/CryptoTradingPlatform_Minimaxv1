@@ -1,0 +1,27 @@
+{
+  "todos": {
+    "Coordinator": {
+      "1": {
+        "id": "1",
+        "content": "Analyze repository structure and create comprehensive documentation",
+        "details": "1. Map all indicators and strategies\n2. Document API capabilities and usage examples\n3. Extract key project information for website content\n4. Organize repository data for website integration",
+        "status": "pending",
+        "priority": "high"
+      },
+      "2": {
+        "id": "2",
+        "content": "Design website structure and user experience",
+        "details": "1. Create landing page showcasing the MCP server\n2. Design interactive indicator browser\n3. Plan demonstration section for key features\n4. Create documentation and examples section\n5. Design modern, professional UI with trading/crypto theme",
+        "status": "pending",
+        "priority": "high"
+      },
+      "3": {
+        "id": "3",
+        "content": "Build interactive website with live features",
+        "details": "1. Develop landing page with project overview\n2. Create interactive indicator explorer\n3. Build live demo section with API examples\n4. Implement responsive design\n5. Add code examples and documentation viewer\n6. Include GitHub integration and usage guides",
+        "status": "pending",
+        "priority": "high"
+      }
+    }
+  }
+}
