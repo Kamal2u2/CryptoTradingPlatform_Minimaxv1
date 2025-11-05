@@ -12,11 +12,34 @@ import {
   type CombinedResults,
   type OHLCVData
 } from './utils/tradingCalculations';
+import {
+  calculateSignalConfidence,
+  generateSignalId,
+  saveSignalToHistory,
+  shouldShowNotification,
+  getNotificationSettings,
+  type SignalHistoryEntry,
+  type NotificationSettings
+} from './utils/tradingEnhancements';
+import {
+  requestNotificationPermission,
+  showBrowserNotification,
+  playSignalAlert,
+  formatSignalNotification,
+  hotkeyManager
+} from './utils/notificationSystem';
+
 import TradingChart from './components/TradingChart';
 import SignalHistory from './components/SignalHistory';
 import IndicatorValues from './components/IndicatorValues';
 import TradingControls from './components/TradingControls';
 import SignalDisplay from './components/SignalDisplay';
+
+// New Phase 1 Components
+import EnhancedSignalDisplay from './components/EnhancedSignalDisplay';
+import SignalHistoryComponent from './components/SignalHistoryComponent';
+import NotificationSettingsComponent from './components/NotificationSettingsComponent';
+import QuickTradePanel from './components/QuickTradePanel';
 
 const SUPPORTED_SYMBOLS = [
   { value: 'BTC/USDT', label: 'Bitcoin (BTC)', basePrice: 50000 },
@@ -41,6 +64,11 @@ function App() {
   const [tradingData, setTradingData] = useState<OHLCVData | null>(null);
   const [tradingResults, setTradingResults] = useState<CombinedResults | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  
+  // Phase 1 Enhancement State
+  const [notificationSettings, setNotificationSettings] = useState(getNotificationSettings());
+  const [showNotificationSettings, setShowNotificationSettings] = useState(false);
+  const [lastSignalId, setLastSignalId] = useState<string | null>(null);
 
   // Generate trading data when symbol or timeframe changes
   const generateTradingData = useMemo(() => {
@@ -59,6 +87,9 @@ function App() {
       const results = calculateCombinedStrategy(data.closings);
       setTradingResults(results);
       setIsLoading(false);
+      
+      // Check for new signals and trigger notifications
+      handleSignalNotifications(results, data);
     };
   }, [selectedSymbol, selectedTimeframe]);
 
@@ -75,19 +106,105 @@ function App() {
     return () => clearInterval(interval);
   }, [generateTradingData]);
 
+  // Register hotkeys
+  useEffect(() => {
+    hotkeyManager.registerHotkey(' ', () => {
+      generateTradingData();
+    });
+
+    return () => {
+      hotkeyManager.cleanup();
+    };
+  }, [generateTradingData]);
+
+  // Handle signal notifications
+  const handleSignalNotifications = (results: CombinedResults, data: OHLCVData) => {
+    if (!results.currentSignal || results.currentSignal.signal === 0) return;
+
+    // Calculate enhanced confidence
+    const currentRSI = results.rsi[results.rsi.length - 1];
+    const currentMACD = results.macd.macd[results.macd.macd.length - 1];
+    const currentSignalLine = results.macd.signal[results.macd.signal.length - 1];
+    const currentHistogram = results.macd.histogram[results.macd.histogram.length - 1];
+    const signalStrength = Math.abs(currentMACD - currentSignalLine);
+    
+    const confidence = calculateSignalConfidence(
+      currentRSI,
+      results.rsiSignals[results.rsiSignals.length - 1] || 0,
+      currentMACD,
+      currentSignalLine,
+      currentHistogram,
+      signalStrength
+    );
+
+    const signalId = generateSignalId();
+
+    // Create signal entry for tracking
+    const signalEntry: SignalHistoryEntry = {
+      id: signalId,
+      timestamp: Date.now(),
+      symbol: data.symbol,
+      timeframe: data.timeframe,
+      signal: results.currentSignal.signal,
+      signalText: results.currentSignal.signalText,
+      confidence: confidence,
+      entryPrice: results.currentPrice,
+      target: results.currentPrice * (1 + (results.currentSignal.signal === 1 ? 0.02 : -0.02)), // Simplified target
+      stopLoss: results.currentPrice * (1 - (results.currentSignal.signal === 1 ? 0.01 : -0.01)), // Simplified stop
+      riskRewardRatio: 2,
+      strategy: 'Combined' as const
+    };
+
+    // Check if this is a new signal (different from last one)
+    if (lastSignalId !== signalId) {
+      setLastSignalId(signalId);
+      
+      // Save to history (but don't mark as taken yet)
+      saveSignalToHistory(signalEntry);
+
+      // Check if notifications should be shown
+      if (shouldShowNotification(signalEntry, notificationSettings)) {
+        const notification = formatSignalNotification(
+          data.symbol,
+          results.currentSignal.signalText,
+          confidence,
+          results.currentPrice
+        );
+
+        // Show browser notification
+        if (notificationSettings.browserNotifications) {
+          showBrowserNotification(notification.title, notification.message);
+        }
+
+        // Play audio alert
+        if (notificationSettings.soundEnabled) {
+          playSignalAlert(
+            results.currentSignal.signal === 1 ? 'buy' : 'sell',
+            true
+          );
+        }
+      }
+    }
+  };
+
+  const handleNotificationSettingsChange = (newSettings: any) => {
+    setNotificationSettings(newSettings);
+  };
+
   const currentSymbol = SUPPORTED_SYMBOLS.find(s => s.value === selectedSymbol);
   const currentTimeframe = SUPPORTED_TIMEFRAMES.find(t => t.value === selectedTimeframe);
 
   return (
     <div className="min-h-screen bg-gray-900 text-white">
-      {/* Header */}
+      {/* Enhanced Header */}
       <header className="bg-gray-800 border-b border-gray-700 px-6 py-4">
         <div className="flex items-center justify-between">
           <div>
-            <h1 className="text-2xl font-bold text-white">Crypto Trading Signals</h1>
-            <p className="text-gray-400 text-sm">Real-time indicator-based trading signals</p>
+            <h1 className="text-2xl font-bold text-white">Crypto Trading Signals - Enhanced</h1>
+            <p className="text-gray-400 text-sm">Real-time indicator-based trading signals with short-term trading tools</p>
           </div>
           <div className="flex items-center space-x-4">
+            {/* Enhanced Status Indicators */}
             <div className="text-right">
               <div className="text-sm text-gray-400">Market Status</div>
               <div className="flex items-center">
@@ -101,6 +218,14 @@ function App() {
                 {new Date().toLocaleTimeString()}
               </div>
             </div>
+            
+            {/* Enhanced Settings Button */}
+            <button
+              onClick={() => setShowNotificationSettings(true)}
+              className="flex items-center space-x-2 bg-blue-600 hover:bg-blue-700 text-white px-3 py-2 rounded transition-colors"
+            >
+              <span className="text-sm">Settings</span>
+            </button>
           </div>
         </div>
       </header>
@@ -119,12 +244,14 @@ function App() {
       <div className="flex flex-col lg:flex-row gap-6 p-6">
         {/* Main Trading Area */}
         <div className="flex-1 space-y-6">
-          {/* Current Signal Display */}
+          {/* Enhanced Current Signal Display */}
           {tradingResults && (
-            <SignalDisplay
+            <EnhancedSignalDisplay
               symbol={selectedSymbol}
               timeframe={selectedTimeframe}
               results={tradingResults}
+              tradingData={tradingData}
+              onNotificationSettingsChange={handleNotificationSettingsChange}
             />
           )}
 
@@ -137,17 +264,29 @@ function App() {
             />
           )}
 
-          {/* Signal History */}
+          {/* Enhanced Signal History */}
           {tradingData && tradingResults && (
-            <SignalHistory
-              data={tradingData}
-              results={tradingResults}
+            <SignalHistoryComponent
+              symbol={selectedSymbol}
+              timeframe={selectedTimeframe}
+              onSignalUpdate={() => {/* Refresh signal history if needed */}}
             />
           )}
         </div>
 
-        {/* Sidebar */}
+        {/* Enhanced Sidebar */}
         <div className="lg:w-80 space-y-6">
+          {/* Quick Trade Panel */}
+          {tradingResults && (
+            <QuickTradePanel
+              symbol={selectedSymbol}
+              timeframe={selectedTimeframe}
+              results={tradingResults}
+              tradingData={tradingData}
+              onNotificationSettingsOpen={() => setShowNotificationSettings(true)}
+            />
+          )}
+
           {/* Indicator Values */}
           {tradingResults && (
             <IndicatorValues
@@ -192,35 +331,74 @@ function App() {
             </div>
           )}
 
-          {/* Strategy Info */}
+          {/* Enhanced Strategy Info */}
           <div className="bg-gray-800 rounded-lg p-4 border border-gray-700">
-            <h3 className="text-lg font-semibold mb-4">Strategy Information</h3>
+            <h3 className="text-lg font-semibold mb-4">Enhanced Trading Features</h3>
             <div className="space-y-3">
               <div>
-                <h4 className="font-medium text-blue-400">RSI Strategy</h4>
+                <h4 className="font-medium text-green-400">Target & Stop-Loss</h4>
                 <p className="text-sm text-gray-400">
-                  Uses Relative Strength Index with 14-period default. 
-                  Buy signals below 30, Sell signals above 70.
+                  Dynamic ATR-based position sizing with customizable risk-reward ratios 
+                  (1:2, 1:2.5, 1:3) for precise trade management.
                 </p>
               </div>
               <div>
-                <h4 className="font-medium text-purple-400">MACD Strategy</h4>
+                <h4 className="font-medium text-blue-400">Signal Tracking</h4>
                 <p className="text-sm text-gray-400">
-                  Moving Average Convergence Divergence (12, 26, 9). 
-                  Signals based on MACD line crossovers.
+                  Complete signal history with win rate calculation, 
+                  performance analytics, and outcome tracking.
                 </p>
               </div>
               <div>
-                <h4 className="font-medium text-yellow-400">Combined Strategy</h4>
+                <h4 className="font-medium text-purple-400">Smart Notifications</h4>
                 <p className="text-sm text-gray-400">
-                  Weighted combination of RSI and MACD signals 
-                  for more reliable trading decisions.
+                  Audio alerts and browser notifications with confidence-based filtering 
+                  and customizable alert settings.
+                </p>
+              </div>
+              <div>
+                <h4 className="font-medium text-yellow-400">Hotkey Support</h4>
+                <p className="text-sm text-gray-400">
+                  Quick trade actions with keyboard shortcuts: T (Take), I (Ignore), 
+                  Spacebar (Refresh).
                 </p>
               </div>
             </div>
           </div>
+
+          {/* Legacy Signal Display (for compatibility) */}
+          {tradingResults && (
+            <div className="bg-gray-800 rounded-lg p-4 border border-gray-700">
+              <h3 className="text-lg font-semibold mb-4">Classic Signal Display</h3>
+              <div className="space-y-3">
+                <div className="flex justify-between">
+                  <span className="text-gray-400">Current Signal:</span>
+                  <span className={`font-semibold ${
+                    tradingResults.currentSignal.signal === 1 ? 'text-green-400' :
+                    tradingResults.currentSignal.signal === -1 ? 'text-red-400' : 'text-yellow-400'
+                  }`}>
+                    {tradingResults.currentSignal.signalText}
+                  </span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-gray-400">Confidence:</span>
+                  <span className="text-white font-mono">
+                    {tradingResults.currentSignal.confidence.toFixed(1)}%
+                  </span>
+                </div>
+              </div>
+            </div>
+          )}
         </div>
       </div>
+
+      {/* Notification Settings Modal */}
+      {showNotificationSettings && (
+        <NotificationSettingsComponent
+          onClose={() => setShowNotificationSettings(false)}
+          onSettingsChange={handleNotificationSettingsChange}
+        />
+      )}
     </div>
   );
 }
