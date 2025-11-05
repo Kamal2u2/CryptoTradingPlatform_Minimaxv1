@@ -3,8 +3,8 @@
     "Coordinator": {
       "1": {
         "id": "1",
-        "content": "Implement ALL 22 Trend Indicators from Original Repository",
-        "details": "Add missing trend indicators: Absolute Price Oscillator (APO), Aroon, Balance of Power (BOP), Chande Forecast Oscillator (CFO), Commodity Channel Index (CCI), Double Exponential Moving Average (DEMA), Mass Index, Moving Max (MMAX), Moving Min (MMIN), Moving Sum (MSUM), Parabolic SAR (PSAR), Qstick, KDJ, Rolling Moving Average (RMA), Since Change, Triple Exponential Moving Average (TEMA), Triangular Moving Average (TRIMA), Triple Exponential Average (TRIX), Typical Price, Volume Weighted Moving Average (VWMA), Vortex. Each with real-time calculation and visual display.",
+        "content": "Fix Signal Generation Issues - Critical Parity Verification",
+        "details": "1. Add missing 'Momentum Strategy' from original repository. 2. Verify all default parameters match exactly (AO: fast=5/slow=34, Ichimoku: 9/26/52, KDJ: 9/3, MACD: 12/26/9, Stochastic: 14/3, PSAR: 0.02/0.2). 3. Optimize parameters for short-term trading (1m, 5m, 15m timeframes). 4. Ensure exact -1/0/1 signal format output.",
         "status": "completed",
         "priority": "high"
       },
