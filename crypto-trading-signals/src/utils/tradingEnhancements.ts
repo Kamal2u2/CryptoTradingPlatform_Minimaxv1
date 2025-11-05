@@ -328,6 +328,128 @@ export function updateSignalOutcome(
   }
 }
 
+// Automatic Signal Monitoring System
+let monitoringInterval: NodeJS.Timeout | null = null;
+
+interface PriceData {
+  [symbol: string]: {
+    [timeframe: string]: number; // Current price
+  };
+}
+
+// Current price cache
+const currentPrices: PriceData = {};
+
+// Monitor taken signals for target/stop hits
+export function startSignalMonitoring(): void {
+  if (monitoringInterval) {
+    clearInterval(monitoringInterval);
+  }
+
+  monitoringInterval = setInterval(async () => {
+    await checkAllSignalOutcomes();
+  }, 5000); // Check every 5 seconds
+}
+
+// Stop signal monitoring
+export function stopSignalMonitoring(): void {
+  if (monitoringInterval) {
+    clearInterval(monitoringInterval);
+    monitoringInterval = null;
+  }
+}
+
+// Update current price for a symbol/timeframe
+export function updateCurrentPrice(symbol: string, timeframe: string, price: number): void {
+  if (!currentPrices[symbol]) {
+    currentPrices[symbol] = {};
+  }
+  currentPrices[symbol][timeframe] = price;
+}
+
+// Check all taken signals for outcome
+async function checkAllSignalOutcomes(): Promise<void> {
+  try {
+    const history = getSignalHistory();
+    const takenSignals = history.filter(entry => 
+      entry.action === 'taken' && entry.outcome === 'pending'
+    );
+
+    for (const signal of takenSignals) {
+      const currentPrice = currentPrices[signal.symbol]?.[signal.timeframe];
+      
+      if (!currentPrice) {
+        console.log(`No current price for ${signal.symbol} ${signal.timeframe}, skipping monitoring`);
+        continue;
+      }
+
+      const outcome = determineSignalOutcome(signal, currentPrice);
+      
+      if (outcome) {
+        console.log(`Auto-closing signal ${signal.id}: ${outcome.outcome} at price ${currentPrice}`);
+        updateSignalOutcome(signal.id, outcome.outcome, outcome.profitLoss);
+        
+        // Show notification
+        const message = outcome.outcome === 'won' 
+          ? `✅ SIGNAL HIT TARGET! +$${outcome.profitLoss.toFixed(2)} profit`
+          : `❌ SIGNAL HIT STOP-LOSS! -$${Math.abs(outcome.profitLoss).toFixed(2)} loss`;
+        
+        if (typeof window !== 'undefined' && (window as any).showBrowserNotification) {
+          (window as any).showBrowserNotification(
+            `${signal.signalText} Signal ${outcome.outcome.toUpperCase()}`,
+            message
+          );
+        }
+      }
+    }
+  } catch (error) {
+    console.warn('Error checking signal outcomes:', error);
+  }
+}
+
+// Determine if signal has hit target or stop-loss
+function determineSignalOutcome(
+  signal: SignalHistoryEntry, 
+  currentPrice: number
+): { outcome: 'won' | 'lost'; profitLoss: number } | null {
+  // For BUY signals: target above entry, stop below entry
+  if (signal.signal === 1) {
+    // Check if price hit stop-loss first (loss)
+    if (currentPrice <= signal.stopLoss) {
+      return {
+        outcome: 'lost',
+        profitLoss: signal.stopLoss - signal.entryPrice // Negative
+      };
+    }
+    // Check if price hit target (win)
+    if (currentPrice >= signal.target) {
+      return {
+        outcome: 'won', 
+        profitLoss: signal.target - signal.entryPrice // Positive
+      };
+    }
+  }
+  // For SELL signals: target below entry, stop above entry
+  else if (signal.signal === -1) {
+    // Check if price hit stop-loss first (loss)
+    if (currentPrice >= signal.stopLoss) {
+      return {
+        outcome: 'lost',
+        profitLoss: signal.stopLoss - signal.entryPrice // Positive (since stop > entry for SELL)
+      };
+    }
+    // Check if price hit target (win)
+    if (currentPrice <= signal.target) {
+      return {
+        outcome: 'won',
+        profitLoss: signal.entryPrice - signal.target // Positive (since entry > target for SELL)
+      };
+    }
+  }
+  
+  return null; // Signal still pending
+}
+
 // Calculate performance statistics
 export function calculatePerformanceStats(
   history: SignalHistoryEntry[],

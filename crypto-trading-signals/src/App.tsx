@@ -19,6 +19,9 @@ import {
   saveSignalToHistory,
   shouldShowNotification,
   getNotificationSettings,
+  startSignalMonitoring,
+  stopSignalMonitoring,
+  updateCurrentPrice,
   type SignalHistoryEntry,
   type NotificationSettings
 } from './utils/tradingEnhancements';
@@ -119,6 +122,11 @@ function App() {
         // Calculate all trading signals and indicators
         const results = calculateCombinedStrategy(data.closings);
         setTradingResults(results);
+        
+        // Update current price for signal monitoring
+        const currentPrice = data.closings[data.closings.length - 1];
+        updateCurrentPrice(selectedSymbol, selectedTimeframe, currentPrice);
+        
         setIsLoading(false);
         
         // Check for new signals and trigger notifications
@@ -133,6 +141,20 @@ function App() {
   useEffect(() => {
     generateTradingData();
   }, [generateTradingData]);
+
+  // Start automatic signal monitoring
+  useEffect(() => {
+    // Make notification function available globally for monitoring system
+    (window as any).showBrowserNotification = showBrowserNotification;
+    
+    startSignalMonitoring();
+    
+    // Cleanup monitoring on unmount
+    return () => {
+      stopSignalMonitoring();
+      delete (window as any).showBrowserNotification;
+    };
+  }, []);
 
   // Auto-refresh every 30 seconds to simulate real-time data
   useEffect(() => {
