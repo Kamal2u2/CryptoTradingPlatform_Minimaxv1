@@ -117,13 +117,14 @@ export function calculateTradingLevels(
   high: number,
   low: number,
   closes: number[],
+  signal: -1 | 0 | 1 = 0, // Added signal direction: -1=SELL, 1=BUY, 0=HOLD
   riskRewardRatio: RiskRewardRatio = 2,
   positionSize: PositionSize = 'moderate'
 ): TradingLevels {
   // Validate inputs
   if (!currentPrice || !high || !low || !closes || closes.length === 0) {
     console.warn('Invalid input for trading levels calculation, using defaults');
-    // Return default trading levels
+    // Return default trading levels (BUY direction)
     const defaultStop = currentPrice * 0.95; // 5% stop loss
     const defaultTarget = currentPrice * 1.05; // 5% target
     return {
@@ -157,17 +158,35 @@ export function calculateTradingLevels(
     aggressive: 2.0
   }[positionSize];
 
-  // Calculate stop loss level
+  // Calculate stop loss and target based on signal direction
   const stopLossDistance = effectiveATR * atrMultiplier;
-  const stopLoss = currentPrice - stopLossDistance; // For BUY signals
+  let stopLoss: number;
+  let target: number;
+  let riskAmount: number;
+  let rewardAmount: number;
 
-  // Calculate target based on risk-reward ratio
-  const targetDistance = stopLossDistance * riskRewardRatio;
-  const target = currentPrice + targetDistance;
-
-  // Calculate risk and reward amounts (assuming 1 unit position)
-  const riskAmount = stopLossDistance;
-  const rewardAmount = targetDistance * riskRewardRatio;
+  if (signal === 1) {
+    // BUY signal: Target above entry, Stop-loss below entry
+    stopLoss = currentPrice - stopLossDistance;
+    const targetDistance = stopLossDistance * riskRewardRatio;
+    target = currentPrice + targetDistance;
+    riskAmount = stopLossDistance;
+    rewardAmount = targetDistance;
+  } else if (signal === -1) {
+    // SELL signal: Target below entry, Stop-loss above entry
+    stopLoss = currentPrice + stopLossDistance;
+    const targetDistance = stopLossDistance * riskRewardRatio;
+    target = currentPrice - targetDistance;
+    riskAmount = stopLossDistance;
+    rewardAmount = targetDistance;
+  } else {
+    // HOLD signal: Default to BUY calculation but mark as neutral
+    stopLoss = currentPrice - stopLossDistance;
+    const targetDistance = stopLossDistance * riskRewardRatio;
+    target = currentPrice + targetDistance;
+    riskAmount = stopLossDistance;
+    rewardAmount = targetDistance;
+  }
 
   return {
     entryPrice: currentPrice,

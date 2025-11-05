@@ -71,6 +71,7 @@ const QuickTradePanel: React.FC<QuickTradePanelProps> = ({
       atrCalculationData.high,
       atrCalculationData.low,
       atrCalculationData.closes,
+      results.currentSignal.signal, // Pass signal direction: -1=SELL, 1=BUY, 0=HOLD
       riskRewardRatio,
       positionSize
     );
