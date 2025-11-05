@@ -3,24 +3,38 @@
     "Coordinator": {
       "1": {
         "id": "1",
-        "content": "Deploy and test the MCP server functionality",
-        "details": "✅ Installed and tested core functionality\n✅ Verified RSI, MACD, SMA indicators\n✅ Validated trading strategies (-1, 0, 1 signals)\n✅ Tested multiple cryptocurrencies and timeframes\n✅ Confirmed signal generation accuracy\n✅ System is ready for web interface",
+        "content": "Analyze current website features and identify improvement areas",
+        "details": "✅ Tested website functionality\n✅ Verified signal generation working\n✅ Confirmed no console errors\n✅ Documented current state\n✅ Ready to suggest targeted improvements",
         "status": "completed",
         "priority": "high"
       },
       "2": {
         "id": "2",
-        "content": "Analyze MCP server capabilities for trade signals",
-        "details": "✅ All strategy types working (trend, momentum, volatility, volume)\n✅ Signal format validated (-1 SELL, 0 HOLD, 1 BUY)\n✅ Real-time calculation capability confirmed\n✅ Multiple indicators and strategies available\n✅ Combined strategy functionality verified",
-        "status": "completed",
+        "content": "Design target & stop-loss recommendation system",
+        "details": "1. Implement ATR-based stop-loss calculation\n2. Add profit target calculation (1:2, 1:3 risk-reward ratios)\n3. Include dynamic levels based on volatility\n4. Display recommended entry, target, and stop-loss prices\n5. Add visual markers on charts",
+        "status": "pending",
         "priority": "high"
       },
       "3": {
         "id": "3",
-        "content": "Build web interface for trade signal generation",
-        "details": "✅ Created professional trading interface with dark theme\n✅ Integrated proven RSI, MACD, and combined strategies\n✅ Built interactive charts with Chart.js\n✅ Implemented real-time signal generation\n✅ Added signal history timeline\n✅ Multi-cryptocurrency support (BTC, ETH, ADA, SOL, DOT)\n✅ Multiple timeframe support (1m, 5m, 15m, 1h, 4h, 1d)\n✅ Deployed live application successfully",
-        "status": "completed",
+        "content": "Build signal history tracking & win rate system",
+        "details": "1. Create signal database (localStorage)\n2. Track each signal's outcome (success/failure)\n3. Calculate win rate percentage\n4. Show performance statistics\n5. Add signal success/failure history display\n6. Include profit/loss tracking per timeframe",
+        "status": "pending",
         "priority": "high"
+      },
+      "4": {
+        "id": "4",
+        "content": "Implement notification system with sound & browser alerts",
+        "details": "1. Add browser notification permissions\n2. Implement sound alerts for signals\n3. Create signal strength threshold slider\n4. Add notification preferences panel\n5. Filter notifications by signal confidence\n6. Support for multiple alert types",
+        "status": "pending",
+        "priority": "high"
+      },
+      "5": {
+        "id": "5",
+        "content": "Optimize for short-term trading performance",
+        "details": "1. Add faster timeframes (1m, 5m) prominence\n2. Implement scalping mode with tighter targets\n3. Add momentum indicators for quick entries\n4. Create quick action buttons for signals\n5. Optimize UI for rapid decision making",
+        "status": "pending",
+        "priority": "medium"
       }
     }
   }
