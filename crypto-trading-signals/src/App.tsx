@@ -12,6 +12,7 @@ import {
   type CombinedResults,
   type OHLCVData
 } from './utils/tradingCalculations';
+import { fetchRealCryptoData, checkBinanceConnection } from './utils/binanceApi';
 import {
   calculateSignalConfidence,
   generateSignalId,
@@ -34,6 +35,8 @@ import SignalHistory from './components/SignalHistory';
 import IndicatorValues from './components/IndicatorValues';
 import TradingControls from './components/TradingControls';
 import SignalDisplay from './components/SignalDisplay';
+import IndicatorDashboard from './components/IndicatorDashboard';
+import StrategyDashboard from './components/StrategyDashboard';
 
 // New Phase 1 Components
 import EnhancedSignalDisplay from './components/EnhancedSignalDisplay';
@@ -53,9 +56,12 @@ const SUPPORTED_TIMEFRAMES = [
   { value: '1m', label: '1 Minute' },
   { value: '5m', label: '5 Minutes' },
   { value: '15m', label: '15 Minutes' },
+  { value: '30m', label: '30 Minutes' },
   { value: '1h', label: '1 Hour' },
   { value: '4h', label: '4 Hours' },
   { value: '1d', label: '1 Day' },
+  { value: '3d', label: '3 Days' },
+  { value: '1w', label: '1 Week' },
 ];
 
 function App() {
@@ -64,34 +70,65 @@ function App() {
   const [tradingData, setTradingData] = useState<OHLCVData | null>(null);
   const [tradingResults, setTradingResults] = useState<CombinedResults | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [useRealData, setUseRealData] = useState(true); // Default to real data
+  const [dataSource, setDataSource] = useState<'real' | 'mock'>('real');
   
   // Phase 1 Enhancement State
   const [notificationSettings, setNotificationSettings] = useState(getNotificationSettings());
   const [showNotificationSettings, setShowNotificationSettings] = useState(false);
   const [lastSignalId, setLastSignalId] = useState<string | null>(null);
 
-  // Generate trading data when symbol or timeframe changes
+  // Fetch trading data when symbol or timeframe changes
   const generateTradingData = useMemo(() => {
     const symbolInfo = SUPPORTED_SYMBOLS.find(s => s.value === selectedSymbol);
-    return () => {
+    return async () => {
       setIsLoading(true);
-      const data = generateMockData(
-        selectedSymbol,
-        selectedTimeframe,
-        100,
-        symbolInfo?.basePrice || 50000
-      );
-      setTradingData(data);
       
-      // Calculate all trading signals and indicators
-      const results = calculateCombinedStrategy(data.closings);
-      setTradingResults(results);
-      setIsLoading(false);
-      
-      // Check for new signals and trigger notifications
-      handleSignalNotifications(results, data);
+      try {
+        let data: OHLCVData;
+        
+        // Try to fetch real data first
+        if (useRealData) {
+          try {
+            data = await fetchRealCryptoData(selectedSymbol, selectedTimeframe, 200);
+            setDataSource('real');
+          } catch (error) {
+            console.warn('Failed to fetch real data, falling back to mock data:', error);
+            // Fallback to mock data if API fails
+            data = generateMockData(
+              selectedSymbol,
+              selectedTimeframe,
+              200,
+              symbolInfo?.basePrice || 50000
+            );
+            setDataSource('mock');
+          }
+        } else {
+          // Use mock data
+          data = generateMockData(
+            selectedSymbol,
+            selectedTimeframe,
+            200,
+            symbolInfo?.basePrice || 50000
+          );
+          setDataSource('mock');
+        }
+        
+        setTradingData(data);
+        
+        // Calculate all trading signals and indicators
+        const results = calculateCombinedStrategy(data.closings);
+        setTradingResults(results);
+        setIsLoading(false);
+        
+        // Check for new signals and trigger notifications
+        handleSignalNotifications(results, data);
+      } catch (error) {
+        console.error('Error generating trading data:', error);
+        setIsLoading(false);
+      }
     };
-  }, [selectedSymbol, selectedTimeframe]);
+  }, [selectedSymbol, selectedTimeframe, useRealData]);
 
   useEffect(() => {
     generateTradingData();
@@ -200,16 +237,26 @@ function App() {
       <header className="bg-gray-800 border-b border-gray-700 px-6 py-4">
         <div className="flex items-center justify-between">
           <div>
-            <h1 className="text-2xl font-bold text-white">Crypto Trading Signals - Enhanced</h1>
-            <p className="text-gray-400 text-sm">Real-time indicator-based trading signals with short-term trading tools</p>
+            <h1 className="text-2xl font-bold text-white">Crypto Trading Platform - Complete Analysis Suite</h1>
+            <p className="text-gray-400 text-sm">53 Technical Indicators | 24 Trading Strategies | Real-Time Market Data</p>
           </div>
           <div className="flex items-center space-x-4">
+            {/* Data Source Indicator */}
+            <div className="text-right">
+              <div className="text-sm text-gray-400">Data Source</div>
+              <div className="flex items-center">
+                <div className={`w-2 h-2 rounded-full mr-2 ${dataSource === 'real' ? 'bg-green-400' : 'bg-yellow-400'}`}></div>
+                <span className={`font-medium ${dataSource === 'real' ? 'text-green-400' : 'text-yellow-400'}`}>
+                  {dataSource === 'real' ? 'Binance Live' : 'Simulated'}
+                </span>
+              </div>
+            </div>
             {/* Enhanced Status Indicators */}
             <div className="text-right">
               <div className="text-sm text-gray-400">Market Status</div>
               <div className="flex items-center">
                 <div className="w-2 h-2 bg-green-400 rounded-full mr-2"></div>
-                <span className="text-green-400 font-medium">Live</span>
+                <span className="text-green-400 font-medium">Active</span>
               </div>
             </div>
             <div className="text-right">
@@ -264,6 +311,11 @@ function App() {
             />
           )}
 
+          {/* Comprehensive Indicator Dashboard */}
+          {tradingData && (
+            <IndicatorDashboard data={tradingData} />
+          )}
+
           {/* Enhanced Signal History */}
           {tradingData && tradingResults && (
             <SignalHistoryComponent
@@ -271,6 +323,11 @@ function App() {
               timeframe={selectedTimeframe}
               onSignalUpdate={() => {/* Refresh signal history if needed */}}
             />
+          )}
+
+          {/* Comprehensive Strategy Dashboard */}
+          {tradingData && (
+            <StrategyDashboard data={tradingData} />
           )}
         </div>
 
@@ -299,6 +356,12 @@ function App() {
             <div className="bg-gray-800 rounded-lg p-4 border border-gray-700">
               <h3 className="text-lg font-semibold mb-4">Market Information</h3>
               <div className="space-y-3">
+                <div className="flex justify-between">
+                  <span className="text-gray-400">Data Source:</span>
+                  <span className={`font-medium ${dataSource === 'real' ? 'text-green-400' : 'text-yellow-400'}`}>
+                    {dataSource === 'real' ? 'Binance API' : 'Simulated'}
+                  </span>
+                </div>
                 <div className="flex justify-between">
                   <span className="text-gray-400">Symbol:</span>
                   <span className="font-mono">{selectedSymbol}</span>
