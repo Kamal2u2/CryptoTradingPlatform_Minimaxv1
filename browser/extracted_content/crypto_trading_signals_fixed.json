@@ -1,0 +1,140 @@
+📄 Extracted from page: crypto-trading-signals-fixed
+URL: https://2vi5ceyfqmjf.space.minimax.io/
+
+Extracted content:
+```json
+{
+  "title": "crypto-trading-signals-fixed",
+  "url": "https://2vi5ceyfqmjf.space.minimax.io/",
+  "summary": "This page provides a real-time crypto trading signals platform, offering indicator-based signals primarily using RSI and MACD strategies. Users can select cryptocurrencies (BTC, ETH, ADA, SOL, DOT) and timeframes, view current signals with enhanced confidence, detailed entry, target, and stop-loss prices, along with sophisticated risk-reward calculations. The platform also includes features for customizable position sizing, signal tracking, performance analytics, smart notifications, and hotkey support, aiming to provide comprehensive short-term trading tools.",
+  "key_points": [
+    {
+      "section": "General",
+      "content": "Real-time indicator-based trading signals with short-term trading tools. Last update was 7:56:47 PM. Created by MiniMax Agent."
+    },
+    {
+      "section": "Configurable Settings",
+      "cryptocurrencies": [
+        "Bitcoin (BTC)",
+        "Ethereum (ETH)",
+        "Cardano (ADA)",
+        "Solana (SOL)",
+        "Polkadot (DOT)"
+      ],
+      "timeframes": [
+        "1 Minute",
+        "5 Minutes",
+        "15 Minutes",
+        "1 Hour",
+        "4 Hours",
+        "1 Day"
+      ],
+      "signal_strategies": [
+        "RSI + MACD strategies",
+        "Combined signals"
+      ]
+    },
+    {
+      "section": "Current Trading Signal",
+      "pair": "BTC/USDT",
+      "timeframe": "1H",
+      "signal_type": "HOLD",
+      "confidence": "75.0% HIGH",
+      "entry_price": "$46,096.79",
+      "target_price": "$50,130.26",
+      "stop_loss_price": "$44,483.40",
+      "risk_reward_ratio": "1:2.5"
+    },
+    {
+      "section": "Position Settings",
+      "risk_reward_ratio_options": [
+        "Conservative (1:2)",
+        "Moderate (1:2.5)",
+        "Aggressive (1:3)"
+      ],
+      "position_size_options": [
+        "Conservative - Tighter stops (1.5x ATR)",
+        "Moderate - Balanced stops (1.75x ATR)",
+        "Aggressive - Wider stops (2x ATR)"
+      ]
+    },
+    {
+      "section": "Trade Calculations (Example)",
+      "atr_14_period": "921.9358",
+      "risk_amount": "$1,613.39",
+      "reward_amount": "$10,083.67",
+      "potential_profit": "$8,470.29"
+    },
+    {
+      "section": "Current Market Data (BTC/USDT)",
+      "current_price": "$46,096.79",
+      "24h_change": "+$91.00 (0.20%)",
+      "to_target": "8.75%",
+      "to_stop": "3.50%"
+    },
+    {
+      "section": "Indicators & Values",
+      "indicators_displayed_on_chart": [
+        "Price",
+        "RSI",
+        "MACD",
+        "Signal"
+      ],
+      "rsi_14_period": {
+        "momentum": "Current Value 56.70",
+        "signal": "Bullish Territory",
+        "oversold": "≤ 30",
+        "overbought": "≥ 70",
+        "range": "23.6 - 56.8"
+      },
+      "macd_12_26_9": {
+        "trend": "MACD Line -81.4455, Signal Line -249.8356, Histogram 168.3901",
+        "signal": "Bullish (Potential Buy)",
+        "macd_vs_signal": "Above",
+        "momentum": "Bullish",
+        "range": "-612.360 - 0.000"
+      },
+      "strategy_comparison": {
+        "RSI Strategy": "HOLD",
+        "MACD Strategy": "HOLD",
+        "Combined Strategy": "HOLD"
+      },
+      "data_points": "86"
+    },
+    {
+      "section": "Signal History & Performance",
+      "performance_statistics": {
+        "total_signals": "0",
+        "taken": "0",
+        "completed": "0",
+        "win_rate": "0.0%"
+      },
+      "signal_types_tracked": [
+        "BUY Signal",
+        "SELL Signal",
+        "Won Trade",
+        "Lost Trade",
+        "Pending"
+      ],
+      "note": "No signal history found. User needs to take or ignore signals to populate history."
+    },
+    {
+      "section": "Enhanced Trading Features",
+      "target_stop_loss": "Dynamic ATR-based position sizing with customizable risk-reward ratios (1:2, 1:2.5, 1:3) for precise trade management.",
+      "signal_tracking": "Complete signal history with win rate calculation, performance analytics, and outcome tracking.",
+      "smart_notifications": "Audio alerts and browser notifications with confidence-based filtering and customizable alert settings.",
+      "hotkey_support": "Quick trade actions with keyboard shortcuts: T (Take), I (Ignore), Spacebar (Refresh)."
+    },
+    {
+      "section": "Market Information Summary",
+      "symbol": "BTC/USDT",
+      "timeframe": "1 Hour",
+      "data_points_total": "100",
+      "current_price": "$46,096.79",
+      "24h_change_percentage": "0.20%"
+    }
+  ],
+  "relevant_links": [],
+  "file_name": "crypto_trading_signals_fixed.json"
+}
+```

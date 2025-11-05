@@ -3,38 +3,45 @@
     "Coordinator": {
       "1": {
         "id": "1",
-        "content": "Analyze current website features and identify improvement areas",
-        "details": "✅ Tested website functionality\n✅ Verified signal generation working\n✅ Confirmed no console errors\n✅ Documented current state\n✅ Ready to suggest targeted improvements",
-        "status": "completed",
+        "content": "Implement ALL missing Technical Indicators from original repo",
+        "details": "Add 40+ missing indicators: Aroon, Bollinger Bands, CCI, Ichimoku Cloud, Stochastic Oscillator, Williams %R, Awesome Oscillator, Chaikin Money Flow, Force Index, Volume indicators, Acceleration Bands, Keltner Channel, Donchian Channel, Vortex, Triple EMA, Weighted MA, etc. All should be functional with real-time calculations.",
+        "status": "pending",
         "priority": "high"
       },
       "2": {
         "id": "2",
-        "content": "Implement Phase 1: Target & Stop-Loss Recommendation System",
-        "details": "✅ ATR-based stop-loss calculation implemented\n✅ Risk-reward target calculator (1:2, 1:3 ratios) working\n✅ Trade cards showing Entry/Target/Stop prices functional\n✅ Visual markers on charts added\n✅ Integrated with existing signal generation (zero impact)",
-        "status": "completed",
+        "content": "Implement ALL missing Trading Strategies from original repo",
+        "details": "Add strategies for each indicator category: Aroon Strategy, Bollinger Bands Strategy, Ichimoku Strategy, Stochastic Strategy, Williams %R Strategy, Awesome Oscillator Strategy, CMF Strategy, Volume strategies, etc. Each should output -1/0/1 signals.",
+        "status": "pending",
         "priority": "high"
       },
       "3": {
         "id": "3",
-        "content": "Implement Phase 1: Signal History Tracking System",
-        "details": "✅ localStorage-based signal database created\n✅ Signal outcome tracking (success/failure) working\n✅ Signal marking buttons (Taken/Ignored) functional\n✅ Recent signal history display implemented\n✅ Win rate statistics calculated and displayed",
-        "status": "completed",
-        "priority": "high"
+        "content": "Expand Trading Pairs beyond the current 5",
+        "details": "Add more cryptocurrency pairs supported by the original MCP server. Support for all ccxt-compatible exchanges and their available trading pairs.",
+        "status": "pending",
+        "priority": "medium"
       },
       "4": {
         "id": "4",
-        "content": "Implement Phase 1: Notification System with Sound & Alerts",
-        "details": "✅ Browser notification request and handling working\n✅ Audio alerts for BUY/SELL signals implemented\n✅ Signal strength threshold slider created\n✅ Notification preferences panel functional\n✅ Alert filtering by confidence level working",
-        "status": "completed",
-        "priority": "high"
+        "content": "Implement Advanced Timeframe Support",
+        "details": "Add proper support for all timeframes mentioned in the original repo: 1m, 5m, 15m, 30m, 1h, 4h, 1d, 3d, 1w with proper historical data fetching and indicator calculations for each timeframe.",
+        "status": "pending",
+        "priority": "medium"
       },
       "5": {
         "id": "5",
-        "content": "Optimize for short-term trading performance",
-        "details": "1. Add faster timeframes (1m, 5m) prominence\n2. Implement scalping mode with tighter targets\n3. Add momentum indicators for quick entries\n4. Create quick action buttons for signals\n5. Optimize UI for rapid decision making",
+        "content": "Add Multi-Indicator Dashboard View",
+        "details": "Create a comprehensive dashboard showing all indicators simultaneously with their signals, allowing users to compare multiple technical analyses side by side. Include indicator rankings and combined signal strength.",
         "status": "pending",
         "priority": "medium"
+      },
+      "6": {
+        "id": "6",
+        "content": "Implement Strategy Backtesting",
+        "details": "Add ability to backtest individual strategies and indicator combinations using historical data. Show win rates, maximum drawdown, and performance metrics for each strategy.",
+        "status": "pending",
+        "priority": "low"
       }
     }
   }
