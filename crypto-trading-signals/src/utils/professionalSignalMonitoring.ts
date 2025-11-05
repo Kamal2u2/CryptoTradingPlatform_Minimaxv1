@@ -400,11 +400,26 @@ export class ProfessionalSignalManager {
     }
   }
 
+  // Clear all signals
+  clearAllSignals(): void {
+    // Clear in-memory signals
+    this.signals.clear();
+    
+    // Clear localStorage history
+    try {
+      localStorage.removeItem('professional_signal_history');
+      console.log('🧹 All signals cleared successfully');
+    } catch (error) {
+      console.warn('Failed to clear signal history:', error);
+    }
+  }
+
   private saveSignalToHistory(signal: ProfessionalSignalEntry): void {
     try {
       const existingHistory = JSON.parse(localStorage.getItem('professional_signal_history') || '[]');
-      const updatedHistory = [signal, ...existingHistory].slice(0, 1000); // Keep last 1000 signals
+      const updatedHistory = [signal, ...existingHistory].slice(0, 5000); // Increased to 5000 signals
       localStorage.setItem('professional_signal_history', JSON.stringify(updatedHistory));
+      console.log(`💾 Signal saved to history (Total: ${updatedHistory.length} signals)`);
     } catch (error) {
       console.warn('Failed to save signal to history:', error);
     }

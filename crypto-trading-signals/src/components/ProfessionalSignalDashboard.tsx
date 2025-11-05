@@ -12,6 +12,9 @@ const ProfessionalSignalDashboard: React.FC<ProfessionalSignalDashboardProps> = 
   const [signals, setSignals] = useState<ProfessionalSignalEntry[]>([]);
   const [stats, setStats] = useState<any>(null);
   const [selectedFilter, setSelectedFilter] = useState<'all' | 'active' | 'completed'>('all');
+  const [currentPage, setCurrentPage] = useState(1);
+  const [signalsPerPage, setSignalsPerPage] = useState(20);
+  const [showClearConfirm, setShowClearConfirm] = useState(false);
 
   useEffect(() => {
     // Load initial data
@@ -37,7 +40,46 @@ const ProfessionalSignalDashboard: React.FC<ProfessionalSignalDashboardProps> = 
       filteredSignals = allSignals.filter(s => s.status === 'completed');
     }
     
+    // Sort by timestamp (newest first)
+    filteredSignals = filteredSignals.sort((a, b) => b.timestamp - a.timestamp);
+    
     setSignals(filteredSignals);
+    setCurrentPage(1); // Reset to first page when filter changes
+  };
+
+  // Pagination helpers
+  const paginatedSignals = signals.slice(
+    (currentPage - 1) * signalsPerPage,
+    currentPage * signalsPerPage
+  );
+  const totalPages = Math.ceil(signals.length / signalsPerPage);
+
+  // Clear all signals
+  const clearAllSignals = () => {
+    professionalSignalManager.clearAllSignals();
+    updateSignals();
+    updateStats();
+    setShowClearConfirm(false);
+    onSignalUpdate?.();
+  };
+
+  // Export signals to JSON
+  const exportSignals = () => {
+    const exportData = {
+      signals: professionalSignalManager.getAllSignals(),
+      exportDate: new Date().toISOString(),
+      version: '2.0'
+    };
+    
+    const dataStr = JSON.stringify(exportData, null, 2);
+    const dataUri = 'data:application/json;charset=utf-8,'+ encodeURIComponent(dataStr);
+    
+    const exportFileDefaultName = `signals-export-${new Date().toISOString().split('T')[0]}.json`;
+    
+    const linkElement = document.createElement('a');
+    linkElement.setAttribute('href', dataUri);
+    linkElement.setAttribute('download', exportFileDefaultName);
+    linkElement.click();
   };
 
   const updateStats = () => {
@@ -47,6 +89,10 @@ const ProfessionalSignalDashboard: React.FC<ProfessionalSignalDashboardProps> = 
   useEffect(() => {
     updateSignals();
   }, [selectedFilter]);
+
+  useEffect(() => {
+    updateSignals();
+  }, [currentPage, signalsPerPage]);
 
   const getSignalIcon = (signal: number) => {
     if (signal === 1) return <TrendingUp className="w-4 h-4 text-green-400" />;
@@ -108,35 +154,59 @@ const ProfessionalSignalDashboard: React.FC<ProfessionalSignalDashboardProps> = 
 
   // Demo function to create professional signal
   const createDemoSignal = () => {
-    const symbols = ['BTC/USDT', 'ETH/USDT', 'BNB/USDT'];
-    const timeframes = ['1m', '5m', '15m', '1h'];
+    const symbols = ['BTC/USDT', 'ETH/USDT', 'BNB/USDT', 'ADA/USDT', 'DOT/USDT', 'SOL/USDT', 'AVAX/USDT', 'MATIC/USDT'];
+    const timeframes = ['1m', '5m', '15m', '1h', '4h', '1d'];
     const signalTypes = [1, -1] as const;
+    const strategies = [
+      'Professional Multi-Layer',
+      'Advanced Trend Following', 
+      'Smart Momentum Detection',
+      'Multi-Timeframe Analysis',
+      'AI-Enhanced Signal',
+      'Precision Entry System',
+      'Dynamic Risk Management',
+      'Institutional Grade'
+    ];
     
     const symbol = symbols[Math.floor(Math.random() * symbols.length)];
     const timeframe = timeframes[Math.floor(Math.random() * timeframes.length)];
     const signal = signalTypes[Math.floor(Math.random() * signalTypes.length)];
-    const basePrice = 100000 + Math.random() * 50000;
+    const strategy = strategies[Math.floor(Math.random() * strategies.length)];
+    const basePrice = 50000 + Math.random() * 80000; // More realistic price range
     
     const entryPrice = basePrice;
-    const targetMultiplier = 1 + (Math.random() * 0.05 + 0.01); // 1-6% target
-    const stopMultiplier = 1 - (Math.random() * 0.03 + 0.01); // 1-4% stop
+    const targetMultiplier = 1 + (Math.random() * 0.08 + 0.015); // 1.5-9.5% target
+    const stopMultiplier = 1 - (Math.random() * 0.05 + 0.01); // 1-6% stop
     
-    professionalSignalManager.addSignal({
+    const signalId = professionalSignalManager.addSignal({
       symbol,
       timeframe,
       signal,
       signalText: signal === 1 ? 'BUY' : 'SELL',
-      confidence: 75 + Math.random() * 20,
+      confidence: 70 + Math.random() * 25, // 70-95% confidence
       entryPrice,
       target: signal === 1 ? entryPrice * targetMultiplier : entryPrice / targetMultiplier,
       stopLoss: signal === 1 ? entryPrice * stopMultiplier : entryPrice / stopMultiplier,
-      riskRewardRatio: 2 + Math.random(),
-      strategy: 'Professional Multi-Layer'
+      riskRewardRatio: 1.5 + Math.random() * 2.5, // 1.5-4.0 R:R ratio
+      strategy
     });
     
     updateSignals();
     updateStats();
     onSignalUpdate?.();
+    
+    // Show success notification
+    const newSignal = professionalSignalManager.getAllSignals().find(s => s.id === signalId);
+    if (newSignal) {
+      console.log(`🎯 New ${newSignal.signalText} signal created: ${newSignal.symbol} @ ${formatPrice(newSignal.entryPrice)}`);
+    }
+  };
+
+  // Create multiple demo signals at once
+  const createMultipleDemoSignals = (count: number = 5) => {
+    for (let i = 0; i < count; i++) {
+      setTimeout(() => createDemoSignal(), i * 100); // Stagger creation
+    }
   };
 
   return (
@@ -160,12 +230,35 @@ const ProfessionalSignalDashboard: React.FC<ProfessionalSignalDashboardProps> = 
               <option value="active">Active</option>
               <option value="completed">Completed</option>
             </select>
-            <button
-              onClick={createDemoSignal}
-              className="text-xs bg-blue-600 hover:bg-blue-700 text-white px-3 py-1 rounded transition-colors"
-            >
-              Demo Signal
-            </button>
+            <div className="flex items-center space-x-2">
+              <button
+                onClick={() => createMultipleDemoSignals(1)}
+                className="text-xs bg-blue-600 hover:bg-blue-700 text-white px-3 py-1 rounded transition-colors"
+              >
+                Demo Signal
+              </button>
+              <button
+                onClick={() => createMultipleDemoSignals(5)}
+                className="text-xs bg-blue-500 hover:bg-blue-600 text-white px-3 py-1 rounded transition-colors"
+                title="Create 5 demo signals"
+              >
+                +5 Signals
+              </button>
+              <button
+                onClick={exportSignals}
+                className="text-xs bg-green-600 hover:bg-green-700 text-white px-3 py-1 rounded transition-colors"
+                title="Export signals to JSON"
+              >
+                Export
+              </button>
+              <button
+                onClick={() => setShowClearConfirm(true)}
+                className="text-xs bg-red-600 hover:bg-red-700 text-white px-3 py-1 rounded transition-colors"
+                title="Clear all signals"
+              >
+                Clear All
+              </button>
+            </div>
           </div>
         </div>
       </div>
@@ -264,6 +357,46 @@ const ProfessionalSignalDashboard: React.FC<ProfessionalSignalDashboardProps> = 
           </div>
         </div>
 
+        {/* Pagination Controls */}
+        {signals.length > signalsPerPage && (
+          <div className="flex items-center justify-between mb-4 p-3 bg-gray-800 rounded-lg">
+            <div className="flex items-center space-x-3">
+              <span className="text-sm text-gray-400">
+                Showing {((currentPage - 1) * signalsPerPage) + 1}-{Math.min(currentPage * signalsPerPage, signals.length)} of {signals.length} signals
+              </span>
+              <select
+                value={signalsPerPage}
+                onChange={(e) => setSignalsPerPage(Number(e.target.value))}
+                className="bg-gray-600 border border-gray-500 text-white px-2 py-1 rounded text-sm"
+              >
+                <option value={10}>10 per page</option>
+                <option value={20}>20 per page</option>
+                <option value={50}>50 per page</option>
+                <option value={100}>100 per page</option>
+              </select>
+            </div>
+            <div className="flex items-center space-x-2">
+              <button
+                onClick={() => setCurrentPage(Math.max(1, currentPage - 1))}
+                disabled={currentPage === 1}
+                className="px-3 py-1 text-sm bg-gray-600 hover:bg-gray-500 disabled:bg-gray-700 disabled:text-gray-500 text-white rounded transition-colors"
+              >
+                Previous
+              </button>
+              <span className="text-sm text-gray-400 px-2">
+                Page {currentPage} of {totalPages}
+              </span>
+              <button
+                onClick={() => setCurrentPage(Math.min(totalPages, currentPage + 1))}
+                disabled={currentPage === totalPages}
+                className="px-3 py-1 text-sm bg-gray-600 hover:bg-gray-500 disabled:bg-gray-700 disabled:text-gray-500 text-white rounded transition-colors"
+              >
+                Next
+              </button>
+            </div>
+          </div>
+        )}
+
         {/* Professional Signal List */}
         <div className="space-y-3 max-h-96 overflow-y-auto">
           {signals.length === 0 ? (
@@ -273,7 +406,7 @@ const ProfessionalSignalDashboard: React.FC<ProfessionalSignalDashboardProps> = 
               <p className="text-sm">Click "Demo Signal" to test the system</p>
             </div>
           ) : (
-            signals.map((signal) => (
+            paginatedSignals.map((signal) => (
               <div
                 key={signal.id}
                 className={`border rounded-lg p-4 transition-all duration-200 hover:bg-gray-750 ${getStatusColor(signal.status)}`}
@@ -406,6 +539,32 @@ const ProfessionalSignalDashboard: React.FC<ProfessionalSignalDashboardProps> = 
             ))
           )}
         </div>
+
+        {/* Clear Confirmation Modal */}
+        {showClearConfirm && (
+          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+            <div className="bg-gray-800 rounded-lg p-6 max-w-md w-full mx-4">
+              <h3 className="text-lg font-semibold text-white mb-4">Clear All Signals</h3>
+              <p className="text-gray-400 mb-6">
+                This will permanently delete all signals and their performance data. This action cannot be undone.
+              </p>
+              <div className="flex justify-end space-x-3">
+                <button
+                  onClick={() => setShowClearConfirm(false)}
+                  className="px-4 py-2 bg-gray-600 hover:bg-gray-500 text-white rounded transition-colors"
+                >
+                  Cancel
+                </button>
+                <button
+                  onClick={clearAllSignals}
+                  className="px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded transition-colors"
+                >
+                  Clear All Signals
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );
