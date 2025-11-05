@@ -10,9 +10,13 @@ import {
   calculateTradingLevels,
   getRiskRewardOptions,
   getPositionSizeOptions,
+  saveSignalToHistory,
+  generateSignalId,
   type RiskRewardRatio,
-  type PositionSize
+  type PositionSize,
+  type SignalHistoryEntry
 } from '../utils/tradingEnhancements';
+import { showBrowserNotification } from '../utils/notificationSystem';
 
 interface QuickTradePanelProps {
   symbol: string;
@@ -109,6 +113,32 @@ const QuickTradePanel: React.FC<QuickTradePanelProps> = ({
   }
 
   const signalActive = currentSignal.signal !== 0;
+
+  const handleSignalAction = (action: 'taken' | 'ignored') => {
+    if (!tradingLevels) return;
+
+    const signalEntry: SignalHistoryEntry = {
+      id: generateSignalId(),
+      timestamp: Date.now(),
+      symbol,
+      timeframe,
+      signal: currentSignal.signal,
+      signalText: currentSignal.signalText,
+      confidence: tradingLevels.confidence || 50,
+      entryPrice: currentPrice,
+      target: tradingLevels.target,
+      stopLoss: tradingLevels.stopLoss,
+      riskRewardRatio,
+      action,
+      strategy: 'Combined'
+    };
+
+    saveSignalToHistory(signalEntry);
+
+    // Show confirmation feedback
+    const message = action === 'taken' ? 'Signal marked as taken' : 'Signal marked as ignored';
+    showBrowserNotification('Signal Action', message);
+  };
 
   return (
     <div className="bg-gray-800 rounded-lg border border-gray-700 overflow-hidden">
@@ -259,6 +289,7 @@ const QuickTradePanel: React.FC<QuickTradePanelProps> = ({
             <button
               className="flex items-center justify-center space-x-2 bg-green-600 hover:bg-green-700 text-white px-3 py-2 rounded transition-colors text-sm"
               disabled={!signalActive}
+              onClick={() => handleSignalAction('taken')}
             >
               <Target className="w-4 h-4" />
               <span>Take Trade</span>

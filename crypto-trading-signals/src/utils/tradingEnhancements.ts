@@ -77,6 +77,10 @@ export function calculateATR(
       return [0]; // No data for calculation
     }
     
+    if (trueRanges.length === 0) {
+      return [0]; // No data for calculation
+    }
+    
     const initialATR = trueRanges.slice(0, Math.min(availablePeriod, trueRanges.length)).reduce((a, b) => a + b) / trueRanges.length;
     return [initialATR];
   }
