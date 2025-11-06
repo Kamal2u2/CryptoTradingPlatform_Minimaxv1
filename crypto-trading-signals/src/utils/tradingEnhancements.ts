@@ -339,56 +339,50 @@ export function calculateTimeframeOptimizedLevels(
   
   // Adjust for signal strength (higher confidence = tighter stops, higher targets)
   const signalStrengthMultiplier = 0.8 + (confidence / 100) * 0.4; // 0.8 to 1.2 range
-  targetPercent *= signalStrengthMultiplier;
   
-  // Calculate actual price levels
+  // Use the user's selected R:R ratio as the primary target, but ensure it's within reasonable bounds
+  const userSelectedRR = Math.max(1.5, Math.min(3.0, targetRiskRewardRatio));
+  
+  // Calculate actual price levels with proper R:R maintenance
   let target: number;
   let stopLoss: number;
   
   if (signal === 1 || signal === 0.5) {
     // BUY signal: Target above entry, Stop-loss below entry
-    // Use more conservative parameters for weak signals
-    const adjustedTargetPercent = signal === 0.5 ? targetPercent * 0.8 : targetPercent;
     const adjustedStopLossPercent = signal === 0.5 ? stopLossPercent * 0.9 : stopLossPercent;
-    target = currentPrice * (1 + adjustedTargetPercent / 100);
-    stopLoss = currentPrice * (1 - adjustedStopLossPercent / 100);
+    const stopLossDistance = currentPrice * (adjustedStopLossPercent / 100) * signalStrengthMultiplier;
+    
+    // Calculate target to maintain the user's selected R:R ratio
+    const targetDistance = stopLossDistance * userSelectedRR;
+    
+    stopLoss = currentPrice - stopLossDistance;
+    target = currentPrice + targetDistance;
   } else if (signal === -1 || signal === -0.5) {
     // SELL signal: Target below entry, Stop-loss above entry
-    // Use more conservative parameters for weak signals
-    const adjustedTargetPercent = signal === -0.5 ? targetPercent * 0.8 : targetPercent;
     const adjustedStopLossPercent = signal === -0.5 ? stopLossPercent * 0.9 : stopLossPercent;
-    target = currentPrice * (1 - adjustedTargetPercent / 100);
-    stopLoss = currentPrice * (1 + adjustedStopLossPercent / 100);
+    const stopLossDistance = currentPrice * (adjustedStopLossPercent / 100) * signalStrengthMultiplier;
+    
+    // Calculate target to maintain the user's selected R:R ratio
+    const targetDistance = stopLossDistance * userSelectedRR;
+    
+    stopLoss = currentPrice + stopLossDistance;
+    target = currentPrice - targetDistance;
   } else {
     // HOLD signal: Conservative approach
-    targetPercent *= 0.7; // Reduce targets for HOLD signals
-    stopLossPercent *= 0.8; // Tighter stops for HOLD
-    target = currentPrice * (1 + targetPercent / 100);
-    stopLoss = currentPrice * (1 - stopLossPercent / 100);
+    const conservativeTargetPercent = targetPercent * 0.7;
+    const conservativeStopLossPercent = stopLossPercent * 0.8;
+    
+    target = currentPrice * (1 + conservativeTargetPercent / 100);
+    stopLoss = currentPrice * (1 - conservativeStopLossPercent / 100);
   }
-  
-  // Calculate realistic risk-reward ratio
-  const riskAmount = Math.abs(currentPrice - stopLoss);
-  const rewardAmount = Math.abs(target - currentPrice);
-  const calculatedRiskRewardRatio = rewardAmount / riskAmount;
-  
-  // Use the user's selected R:R ratio as the primary target, but ensure it's within reasonable bounds
-  const userSelectedRR = Math.max(1.5, Math.min(3.0, targetRiskRewardRatio));
-  
-  // Adjust target to maintain the user's selected R:R ratio
-  const adjustedRiskAmount = Math.abs(currentPrice - stopLoss);
-  const adjustedTarget = signal === 1 || signal === 0.5 ? 
-    currentPrice + (adjustedRiskAmount * userSelectedRR) :
-    signal === -1 || signal === -0.5 ?
-    currentPrice - (adjustedRiskAmount * userSelectedRR) : target;
   
   return {
     entryPrice: currentPrice,
-    target: signal === 0 ? target : adjustedTarget,
+    target: target,
     stopLoss: stopLoss,
     riskRewardRatio: userSelectedRR,
     atr: atr,
-    targetPercent: signal === 0 ? targetPercent : Math.abs((adjustedTarget - currentPrice) / currentPrice) * 100,
+    targetPercent: Math.abs((target - currentPrice) / currentPrice) * 100,
     stopLossPercent: Math.abs((currentPrice - stopLoss) / currentPrice) * 100,
     timeframeRange: params.realisticRange
   };
