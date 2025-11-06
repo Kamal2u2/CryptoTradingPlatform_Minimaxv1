@@ -94,28 +94,41 @@ function App() {
         // Try to fetch real data first
         if (useRealData) {
           try {
+            console.log(`🌐 Attempting to fetch real Binance data for ${selectedSymbol} ${selectedTimeframe}`);
             data = await fetchRealCryptoData(selectedSymbol, selectedTimeframe, 200);
             setDataSource('real');
+            console.log(`✅ Successfully fetched real Binance data: ${data.closings.length} candles`);
           } catch (error) {
-            console.warn('Failed to fetch real data, falling back to mock data:', error);
-            // Fallback to mock data if API fails
+            console.warn('⚠️ Failed to fetch real Binance data, falling back to mock data:', error);
+            console.log('📝 Reason: Binance API may be geo-restricted or unavailable in current location');
+            
+            // Enhanced fallback with realistic market simulation
+            const basePrice = symbolInfo?.basePrice || 50000;
+            const isMajorPair = ['BTC/USDT', 'ETH/USDT'].includes(selectedSymbol);
+            
+            // Use more realistic base prices for major pairs
+            const realisticBasePrice = isMajorPair ? basePrice : basePrice * (0.5 + Math.random());
+            
             data = generateMockData(
               selectedSymbol,
               selectedTimeframe,
               200,
-              symbolInfo?.basePrice || 50000
+              realisticBasePrice
             );
             setDataSource('mock');
+            console.log(`🎭 Generated realistic mock data for ${selectedSymbol} @ ~$${realisticBasePrice.toFixed(2)}`);
           }
         } else {
-          // Use mock data
+          // Use mock data (testing/simulation mode)
+          const mockBasePrice = symbolInfo?.basePrice || 50000;
           data = generateMockData(
             selectedSymbol,
             selectedTimeframe,
             200,
-            symbolInfo?.basePrice || 50000
+            mockBasePrice
           );
           setDataSource('mock');
+          console.log(`🎭 Using mock data for testing: ${selectedSymbol} @ ~$${mockBasePrice.toFixed(2)}`);
         }
         
         setTradingData(data);
@@ -264,14 +277,28 @@ function App() {
             <p className="text-gray-400 text-sm">53 Technical Indicators | 24 Trading Strategies | Real-Time Market Data</p>
           </div>
           <div className="flex items-center space-x-4">
-            {/* Data Source Indicator */}
+            {/* Data Source Indicator with Toggle */}
             <div className="text-right">
-              <div className="text-sm text-gray-400">Data Source</div>
-              <div className="flex items-center">
+              <div className="text-sm text-gray-400 mb-1">Data Source</div>
+              <div className="flex items-center space-x-2">
                 <div className={`w-2 h-2 rounded-full mr-2 ${dataSource === 'real' ? 'bg-green-400' : 'bg-yellow-400'}`}></div>
-                <span className={`font-medium ${dataSource === 'real' ? 'text-green-400' : 'text-yellow-400'}`}>
+                <span className={`font-medium text-xs ${dataSource === 'real' ? 'text-green-400' : 'text-yellow-400'}`}>
                   {dataSource === 'real' ? 'Binance Live' : 'Simulated'}
                 </span>
+                <button
+                  onClick={() => {
+                    setUseRealData(!useRealData);
+                    console.log(`Data source switched to: ${!useRealData ? 'real' : 'simulated'} mode`);
+                  }}
+                  className={`text-xs px-2 py-0.5 rounded transition-colors ${
+                    useRealData 
+                      ? 'bg-green-600 hover:bg-green-700 text-white' 
+                      : 'bg-yellow-600 hover:bg-yellow-700 text-white'
+                  }`}
+                  title={`Switch to ${useRealData ? 'simulated' : 'real'} data`}
+                >
+                  {useRealData ? 'LIVE' : 'TEST'}
+                </button>
               </div>
             </div>
             {/* Enhanced Status Indicators */}

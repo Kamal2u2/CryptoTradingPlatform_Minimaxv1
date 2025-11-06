@@ -55,12 +55,14 @@ class RealTimePriceFeed {
   async connect(): Promise<void> {
     try {
       // Use Binance WebSocket API for real-time price monitoring
-      const wsUrl = `wss://stream.binance.com:9443/ws/${this.symbol.toLowerCase()}@trade`;
+      const binanceSymbol = this.symbol.replace('/', '').toLowerCase();
+      const wsUrl = `wss://stream.binance.com:9443/ws/${binanceSymbol}@trade`;
       
+      console.log(`🔌 Connecting to Binance WebSocket: ${wsUrl}`);
       this.websocket = new WebSocket(wsUrl);
       
       this.websocket.onopen = () => {
-        console.log(`✅ Connected to Binance WebSocket for ${this.symbol}`);
+        console.log(`✅ Connected to Binance WebSocket for ${this.symbol} (${binanceSymbol})`);
         this.reconnectAttempts = 0;
       };
 
@@ -90,6 +92,8 @@ class RealTimePriceFeed {
 
     } catch (error) {
       console.error(`❌ Failed to connect WebSocket for ${this.symbol}:`, error);
+      console.log(`📝 WebSocket connection failed - real-time monitoring unavailable`);
+      console.log(`💡 This is expected if Binance API is geo-restricted in current location`);
       this.handleReconnect();
     }
   }
