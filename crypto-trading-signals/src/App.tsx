@@ -235,7 +235,8 @@ function App() {
       data.closings,
       data.timeframe,
       results.currentSignal.signal,
-      confidence
+      confidence,
+      2.5 // Default R:R ratio
     );
 
     // Create signal entry for tracking

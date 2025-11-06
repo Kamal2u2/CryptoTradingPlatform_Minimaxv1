@@ -1,12 +1,5 @@
-2025/11/06-14:00:56.428 46f Reusing MANIFEST /workspace/browser/user_data/Default/Local Storage/leveldb/MANIFEST-000001
-2025/11/06-14:00:56.437 46f Recovering log #4
-2025/11/06-14:00:56.442 46f Reusing old log /workspace/browser/user_data/Default/Local Storage/leveldb/000004.log 
-2025/11/06-14:54:32.144 470 Level-0 table #8: started
-2025/11/06-14:54:32.155 470 Level-0 table #8: 16419 bytes OK
-2025/11/06-14:54:32.166 470 Delete type=0 #4
-2025/11/06-15:05:32.142 470 Level-0 table #10: started
-2025/11/06-15:05:32.155 470 Level-0 table #10: 20143 bytes OK
-2025/11/06-15:05:32.167 470 Delete type=0 #7
-2025/11/06-15:12:49.051 470 Level-0 table #12: started
-2025/11/06-15:12:49.062 470 Level-0 table #12: 19614 bytes OK
-2025/11/06-15:12:49.071 470 Delete type=0 #9
+2025/11/06-18:41:52.155 a1d Reusing MANIFEST /workspace/browser/user_data/Default/Local Storage/leveldb/MANIFEST-000001
+2025/11/06-18:41:52.167 a1d Recovering log #11
+2025/11/06-18:41:52.172 a1d Level-0 table #14: started
+2025/11/06-18:41:52.183 a1d Level-0 table #14: 16443 bytes OK
+2025/11/06-18:41:52.195 a1d Delete type=0 #11

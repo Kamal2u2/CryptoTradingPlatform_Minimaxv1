@@ -194,7 +194,8 @@ const ProfessionalSignalDashboard: React.FC<ProfessionalSignalDashboardProps> = 
       closes,
       timeframe,
       signal,
-      confidence
+      confidence,
+      2.5 // Default R:R ratio for demo signals
     );
     
     const signalId = professionalSignalManager.addSignal({

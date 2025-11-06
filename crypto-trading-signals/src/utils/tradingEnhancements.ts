@@ -290,7 +290,8 @@ export function calculateTimeframeOptimizedLevels(
   closes: number[],
   timeframe: string,
   signal: -1 | -0.5 | 0 | 0.5 | 1 = 0, // Signal direction: -1=SELL, -0.5=weak SELL, 0=HOLD, 0.5=weak BUY, 1=BUY
-  confidence: number = 75 // Signal confidence for adjustment
+  confidence: number = 75, // Signal confidence for adjustment
+  targetRiskRewardRatio: RiskRewardRatio = 2 // User's selected R:R ratio
 ): {
   entryPrice: number;
   target: number;
@@ -369,22 +370,23 @@ export function calculateTimeframeOptimizedLevels(
   // Calculate realistic risk-reward ratio
   const riskAmount = Math.abs(currentPrice - stopLoss);
   const rewardAmount = Math.abs(target - currentPrice);
-  const riskRewardRatio = rewardAmount / riskAmount;
+  const calculatedRiskRewardRatio = rewardAmount / riskAmount;
   
-  // Ensure minimum risk-reward ratio of 1.5 for professional trading
-  const finalRiskRewardRatio = Math.max(1.5, Math.min(3.0, riskRewardRatio));
+  // Use the user's selected R:R ratio as the primary target, but ensure it's within reasonable bounds
+  const userSelectedRR = Math.max(1.5, Math.min(3.0, targetRiskRewardRatio));
   
-  // Adjust target to maintain professional R:R ratio
+  // Adjust target to maintain the user's selected R:R ratio
   const adjustedRiskAmount = Math.abs(currentPrice - stopLoss);
-  const adjustedTarget = signal === 1 ? 
-    currentPrice + (adjustedRiskAmount * finalRiskRewardRatio) :
-    currentPrice - (adjustedRiskAmount * finalRiskRewardRatio);
+  const adjustedTarget = signal === 1 || signal === 0.5 ? 
+    currentPrice + (adjustedRiskAmount * userSelectedRR) :
+    signal === -1 || signal === -0.5 ?
+    currentPrice - (adjustedRiskAmount * userSelectedRR) : target;
   
   return {
     entryPrice: currentPrice,
     target: signal === 0 ? target : adjustedTarget,
     stopLoss: stopLoss,
-    riskRewardRatio: finalRiskRewardRatio,
+    riskRewardRatio: userSelectedRR,
     atr: atr,
     targetPercent: signal === 0 ? targetPercent : Math.abs((adjustedTarget - currentPrice) / currentPrice) * 100,
     stopLossPercent: Math.abs((currentPrice - stopLoss) / currentPrice) * 100,
@@ -412,14 +414,15 @@ export function calculateTradingLevels(
     closes,
     timeframe,
     signal,
-    confidence
+    confidence,
+    riskRewardRatio
   );
 
   return {
     entryPrice: optimizedLevels.entryPrice,
     stopLoss: optimizedLevels.stopLoss,
     target: optimizedLevels.target,
-    riskRewardRatio: Math.min(3, Math.max(1.5, optimizedLevels.riskRewardRatio)) as 2 | 2.5 | 3, // Ensure valid type
+    riskRewardRatio: optimizedLevels.riskRewardRatio as 2 | 2.5 | 3, // Use the R:R from optimized levels
     positionSize: positionSize,
     atr: optimizedLevels.atr,
     riskAmount: Math.abs(currentPrice - optimizedLevels.stopLoss),

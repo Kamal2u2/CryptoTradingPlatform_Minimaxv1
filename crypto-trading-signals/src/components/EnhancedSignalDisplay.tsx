@@ -102,7 +102,8 @@ const EnhancedSignalDisplay: React.FC<EnhancedSignalDisplayProps> = ({
         atrCalculationData.closes,
         timeframe, // Pass the actual timeframe
         currentSignal.signal, // Pass signal direction: -1=SELL, 1=BUY, 0=HOLD
-        confidence // Pass the calculated confidence
+        confidence, // Pass the calculated confidence
+        riskRewardRatio // Pass the user's selected R:R ratio
       );
 
       // Calculate actual R:R based on entry, target, and stop prices
@@ -110,14 +111,14 @@ const EnhancedSignalDisplay: React.FC<EnhancedSignalDisplayProps> = ({
       const actualRewardAmount = Math.abs(levels.target - currentPrice);
       const actualRiskRewardRatio = actualRewardAmount / actualRiskAmount;
 
-      // Clamp the actual R:R to valid range
-      const clampedActualRR = Math.max(1.5, Math.min(3.0, actualRiskRewardRatio));
+      // Store both the actual calculated R:R and the user's selected R:R
+      const calculatedRR = Math.max(1.5, Math.min(3.0, actualRiskRewardRatio));
 
       setTradingLevels({
         entryPrice: currentPrice,
         stopLoss: levels.stopLoss,
         target: levels.target,
-        riskRewardRatio: clampedActualRR as 2 | 2.5 | 3, // Use actual calculated R:R
+        riskRewardRatio: riskRewardRatio as 2 | 2.5 | 3, // Use user's selected R:R
         positionSize: positionSize,
         atr: levels.atr,
         riskAmount: actualRiskAmount,
@@ -126,7 +127,7 @@ const EnhancedSignalDisplay: React.FC<EnhancedSignalDisplayProps> = ({
         id: generateSignalId(),
         // Add current P&L calculation for active signals
         currentPL: calculateCurrentProfitLoss(currentPrice, currentPrice, currentSignal.signal),
-        actualRiskRewardRatio: clampedActualRR // Store actual R:R for display
+        actualRiskRewardRatio: calculatedRR // Store actual calculated R:R for display
       });
     } catch (error) {
       console.error('Error calculating trading levels:', error);
@@ -344,7 +345,7 @@ const EnhancedSignalDisplay: React.FC<EnhancedSignalDisplayProps> = ({
                   1:{(tradingLevels.actualRiskRewardRatio || tradingLevels.riskRewardRatio).toFixed(1)}
                 </div>
                 <div className="text-xs text-gray-500 mt-1">
-                  (Target: 1:{riskRewardRatio})
+                  (Selected: 1:{riskRewardRatio})
                 </div>
               </div>
             </div>
