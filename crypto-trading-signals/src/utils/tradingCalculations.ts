@@ -307,7 +307,43 @@ export function calculateCombinedStrategy(
     latestCombinedSignal === 1 ? 'BUY' : 
     latestCombinedSignal === -1 ? 'SELL' : 'HOLD';
   
-  const confidence = Math.min(100, Math.abs(totalWeight(rsiSignals, macdSignals, -1)) * 25);
+  // Calculate confidence based on current signal strength and indicator agreement
+  const currentRSI = rsiValues[rsiValues.length - 1];
+  const currentMACD = macdData.macd[macdData.macd.length - 1];
+  const currentSignalLine = macdData.signal[macdData.signal.length - 1];
+  const currentHistogram = macdData.histogram[macdData.histogram.length - 1];
+  const currentRSISignal = rsiSignals[rsiSignals.length - 1] || 0;
+  const currentMACDSignal = macdSignals[macdSignals.length - 1] || 0;
+  
+  let confidence = 50; // Base confidence
+  
+  if (latestCombinedSignal !== 0) {
+    // Signal strength based on indicator agreement
+    const signalAlignment = Math.abs(currentRSISignal + currentMACDSignal);
+    const momentumStrength = Math.abs(currentMACD - currentSignalLine);
+    
+    // Base confidence calculation
+    confidence = Math.min(95, 50 + signalAlignment * 15 + momentumStrength * 2);
+    
+    // Boost confidence for strong signals
+    if (latestCombinedSignal === 1) { // BUY
+      if (currentRSI <= 30 || (currentMACD > currentSignalLine && currentHistogram > 0)) {
+        confidence = Math.min(95, confidence + 10);
+      }
+    } else if (latestCombinedSignal === -1) { // SELL
+      if (currentRSI >= 70 || (currentMACD < currentSignalLine && currentHistogram < 0)) {
+        confidence = Math.min(95, confidence + 10);
+      }
+    }
+    
+    // Reduce confidence for weak signals
+    if (Math.abs(momentumStrength) < 0.001) {
+      confidence = Math.max(35, confidence - 15);
+    }
+  }
+  
+  // Ensure confidence is within bounds
+  confidence = Math.max(25, Math.min(95, confidence));
   
   return {
     rsi: rsiValues,

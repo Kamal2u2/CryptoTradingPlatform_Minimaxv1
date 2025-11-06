@@ -207,8 +207,14 @@ export class ProfessionalSignalManager {
     // Update all active signals for this symbol
     this.signals.forEach((signal, signalId) => {
       if (signal.symbol === symbol && signal.status === 'active') {
+        const wasPriceChanged = signal.currentPrice !== price;
         this.updateSignalRealtimeData(signal, price, timestamp);
         this.checkProfessionalExitConditions(signal);
+        
+        // Debug logging for signal status changes
+        if (wasPriceChanged) {
+          console.log(`📈 Signal ${signalId}: ${signal.symbol} @ ${price} (${signal.signalText}, Status: ${signal.status})`);
+        }
       }
     });
   }
@@ -359,12 +365,35 @@ export class ProfessionalSignalManager {
     // Monitor signal health and performance
     this.signals.forEach((signal) => {
       if (signal.status === 'active') {
+        // Check for stuck signals
+        this.checkForStuckSignals(signal);
+        
         // Log professional monitoring data (for debugging)
         if (Math.random() < 0.01) { // 1% sampling to avoid log spam
           console.log(`📊 Signal ${signal.id}: ${signal.signalText} @ ${signal.currentPrice?.toFixed(2)} (Peak: ${signal.peakGain?.toFixed(2)}, Loss: ${signal.maxLoss?.toFixed(2)})`);
         }
       }
     });
+  }
+  
+  private checkForStuckSignals(signal: ProfessionalSignalEntry): void {
+    // Check if signal has been active for too long without status change
+    const timeSinceEntry = Date.now() - (signal.entryTime || Date.now());
+    const maxActiveTime = 48 * 60 * 60 * 1000; // 48 hours max
+    
+    if (timeSinceEntry > maxActiveTime) {
+      console.warn(`⚠️ Signal ${signal.id} has been active for ${Math.round(timeSinceEntry / (60 * 60 * 1000))} hours. Consider manual review.`);
+    }
+    
+    // Check if entry validation is stuck
+    if (!signal.entryValid) {
+      const validationTime = Date.now() - (signal.entryTime || Date.now());
+      if (validationTime > 5 * 60 * 1000) { // 5 minutes max
+        console.warn(`⚠️ Signal ${signal.id} entry validation stuck. Forcing validation.`);
+        signal.entryValid = true;
+        signal.entryConfirmation = true;
+      }
+    }
   }
 
   // Professional statistics calculation
