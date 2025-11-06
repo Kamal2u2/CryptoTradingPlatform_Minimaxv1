@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { CheckCircle, XCircle, Clock, TrendingUp, TrendingDown, Activity, AlertCircle, Target, Shield } from 'lucide-react';
 import { professionalSignalManager, ProfessionalSignalEntry } from '../utils/professionalSignalMonitoring';
+import { calculateTimeframeOptimizedLevels } from '../utils/tradingEnhancements';
 
 interface ProfessionalSignalDashboardProps {
   onSignalUpdate?: () => void;
@@ -152,7 +153,7 @@ const ProfessionalSignalDashboard: React.FC<ProfessionalSignalDashboardProps> = 
     return activeConditions;
   };
 
-  // Demo function to create professional signal
+  // Demo function to create professional signal with timeframe optimization
   const createDemoSignal = () => {
     const symbols = ['BTC/USDT', 'ETH/USDT', 'BNB/USDT', 'ADA/USDT', 'DOT/USDT', 'SOL/USDT', 'AVAX/USDT', 'MATIC/USDT'];
     const timeframes = ['1m', '5m', '15m', '1h', '4h', '1d'];
@@ -174,14 +175,27 @@ const ProfessionalSignalDashboard: React.FC<ProfessionalSignalDashboardProps> = 
     const strategy = strategies[Math.floor(Math.random() * strategies.length)];
     const basePrice = 50000 + Math.random() * 80000; // More realistic price range
     
-    const entryPrice = basePrice;
-    const targetMultiplier = 1 + (Math.random() * 0.08 + 0.015); // 1.5-9.5% target
-    const stopMultiplier = 1 - (Math.random() * 0.05 + 0.01); // 1-6% stop
-    
     // Generate realistic confidence based on signal strength
     const baseConfidence = 65 + Math.random() * 25; // 65-90% base confidence
     const signalStrengthBonus = Math.random() * 10; // Additional 0-10% for strong signals
     const confidence = Math.min(95, baseConfidence + signalStrengthBonus);
+    
+    // Create realistic market data for ATR calculation
+    const volatility = basePrice * (0.01 + Math.random() * 0.03); // 1-4% volatility
+    const highs = [basePrice + volatility];
+    const lows = [basePrice - volatility];
+    const closes = [basePrice];
+    
+    // Calculate timeframe-optimized levels
+    const optimizedLevels = calculateTimeframeOptimizedLevels(
+      basePrice,
+      highs,
+      lows,
+      closes,
+      timeframe,
+      signal,
+      confidence
+    );
     
     const signalId = professionalSignalManager.addSignal({
       symbol,
@@ -189,10 +203,10 @@ const ProfessionalSignalDashboard: React.FC<ProfessionalSignalDashboardProps> = 
       signal,
       signalText: signal === 1 ? 'BUY' : 'SELL',
       confidence,
-      entryPrice,
-      target: signal === 1 ? entryPrice * targetMultiplier : entryPrice / targetMultiplier,
-      stopLoss: signal === 1 ? entryPrice * stopMultiplier : entryPrice / stopMultiplier,
-      riskRewardRatio: 1.5 + Math.random() * 2.5, // 1.5-4.0 R:R ratio
+      entryPrice: optimizedLevels.entryPrice,
+      target: optimizedLevels.target,
+      stopLoss: optimizedLevels.stopLoss,
+      riskRewardRatio: optimizedLevels.riskRewardRatio,
       strategy
     });
     

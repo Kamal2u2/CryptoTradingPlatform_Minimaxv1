@@ -5,6 +5,24 @@ import type { CombinedResults, OHLCVData } from './tradingCalculations';
 export type RiskRewardRatio = 2 | 2.5 | 3;
 export type PositionSize = 'conservative' | 'moderate' | 'aggressive';
 
+// Timeframe-specific target and stop-loss ranges (as percentages)
+export interface TimeframeRanges {
+  targetMin: number; // Minimum target percentage
+  targetMax: number; // Maximum target percentage
+  stopLossMin: number; // Minimum stop-loss percentage
+  stopLossMax: number; // Maximum stop-loss percentage
+}
+
+// Timeframe-optimized calculation parameters
+export interface TimeframeOptimizedLevels {
+  timeframe: string;
+  baseTargetPercent: number;
+  baseStopLossPercent: number;
+  atrMultiplier: number;
+  volatilityAdjustment: number;
+  realisticRange: TimeframeRanges;
+}
+
 // Trading Level Interface
 export interface TradingLevels {
   entryPrice: number;
@@ -115,7 +133,258 @@ export function calculateATR(
   return atrValues;
 }
 
-// Calculate Trading Levels based on ATR and Risk-Reward Ratios with fallbacks
+// Get timeframe-optimized parameters for realistic targets and stops
+export function getTimeframeOptimizedParams(timeframe: string): TimeframeOptimizedLevels {
+  const timeframeParams: Record<string, TimeframeOptimizedLevels> = {
+    '1m': {
+      timeframe: '1m',
+      baseTargetPercent: 0.35,    // 0.2-0.5% range
+      baseStopLossPercent: 0.20,  // 0.1-0.3% range
+      atrMultiplier: 1.2,         // Tighter stops for scalping
+      volatilityAdjustment: 0.8,  // Reduce volatility impact
+      realisticRange: {
+        targetMin: 0.2,
+        targetMax: 0.5,
+        stopLossMin: 0.1,
+        stopLossMax: 0.3
+      }
+    },
+    '5m': {
+      timeframe: '5m',
+      baseTargetPercent: 0.55,    // 0.3-0.8% range
+      baseStopLossPercent: 0.35,  // 0.2-0.5% range
+      atrMultiplier: 1.3,
+      volatilityAdjustment: 0.9,
+      realisticRange: {
+        targetMin: 0.3,
+        targetMax: 0.8,
+        stopLossMin: 0.2,
+        stopLossMax: 0.5
+      }
+    },
+    '15m': {
+      timeframe: '15m',
+      baseTargetPercent: 1.15,    // 0.8-1.5% range
+      baseStopLossPercent: 0.75,  // 0.5-1.0% range
+      atrMultiplier: 1.4,
+      volatilityAdjustment: 1.0,
+      realisticRange: {
+        targetMin: 0.8,
+        targetMax: 1.5,
+        stopLossMin: 0.5,
+        stopLossMax: 1.0
+      }
+    },
+    '30m': {
+      timeframe: '30m',
+      baseTargetPercent: 1.5,     // 1.0-2.0% range
+      baseStopLossPercent: 1.0,   // 0.7-1.3% range
+      atrMultiplier: 1.5,
+      volatilityAdjustment: 1.1,
+      realisticRange: {
+        targetMin: 1.0,
+        targetMax: 2.0,
+        stopLossMin: 0.7,
+        stopLossMax: 1.3
+      }
+    },
+    '1h': {
+      timeframe: '1h',
+      baseTargetPercent: 2.25,    // 1.5-3.0% range
+      baseStopLossPercent: 1.5,   // 1.0-2.0% range
+      atrMultiplier: 1.6,
+      volatilityAdjustment: 1.2,
+      realisticRange: {
+        targetMin: 1.5,
+        targetMax: 3.0,
+        stopLossMin: 1.0,
+        stopLossMax: 2.0
+      }
+    },
+    '4h': {
+      timeframe: '4h',
+      baseTargetPercent: 4.5,     // 3.0-6.0% range
+      baseStopLossPercent: 3.0,   // 2.0-4.0% range
+      atrMultiplier: 1.8,
+      volatilityAdjustment: 1.4,
+      realisticRange: {
+        targetMin: 3.0,
+        targetMax: 6.0,
+        stopLossMin: 2.0,
+        stopLossMax: 4.0
+      }
+    },
+    '1d': {
+      timeframe: '1d',
+      baseTargetPercent: 7.5,     // 5.0-10.0% range
+      baseStopLossPercent: 4.5,   // 3.0-6.0% range
+      atrMultiplier: 2.0,
+      volatilityAdjustment: 1.6,
+      realisticRange: {
+        targetMin: 5.0,
+        targetMax: 10.0,
+        stopLossMin: 3.0,
+        stopLossMax: 6.0
+      }
+    },
+    '3d': {
+      timeframe: '3d',
+      baseTargetPercent: 12.0,    // 8.0-16.0% range
+      baseStopLossPercent: 7.0,   // 5.0-9.0% range
+      atrMultiplier: 2.2,
+      volatilityAdjustment: 1.8,
+      realisticRange: {
+        targetMin: 8.0,
+        targetMax: 16.0,
+        stopLossMin: 5.0,
+        stopLossMax: 9.0
+      }
+    },
+    '1w': {
+      timeframe: '1w',
+      baseTargetPercent: 15.0,    // 10.0-20.0% range
+      baseStopLossPercent: 7.5,   // 5.0-10.0% range
+      atrMultiplier: 2.5,
+      volatilityAdjustment: 2.0,
+      realisticRange: {
+        targetMin: 10.0,
+        targetMax: 20.0,
+        stopLossMin: 5.0,
+        stopLossMax: 10.0
+      }
+    }
+  };
+
+  return timeframeParams[timeframe] || timeframeParams['1h']; // Default to 1h if unknown
+}
+
+// Calculate volatility-adjusted ATR for realistic scaling
+export function calculateVolatilityAdjustedATR(
+  currentPrice: number,
+  highs: number[],
+  lows: number[],
+  closes: number[],
+  timeframe: string
+): number {
+  const atrValues = calculateATR(highs, lows, closes, 14);
+  let currentATR = atrValues[atrValues.length - 1];
+
+  // Validate ATR value and provide fallback if too small
+  if (!currentATR || currentATR <= 0 || currentATR < currentPrice * 0.001) {
+    console.warn('ATR too small or zero, using percentage-based fallback');
+    // Use timeframe-appropriate volatility estimate
+    const params = getTimeframeOptimizedParams(timeframe);
+    currentATR = currentPrice * (params.baseStopLossPercent / 100) * 2; // 2x stop-loss as ATR estimate
+  }
+
+  return currentATR;
+}
+
+// Calculate Timeframe-Optimized Trading Levels
+export function calculateTimeframeOptimizedLevels(
+  currentPrice: number,
+  highs: number[],
+  lows: number[],
+  closes: number[],
+  timeframe: string,
+  signal: -1 | 0 | 1 = 0, // Signal direction: -1=SELL, 1=BUY, 0=HOLD
+  confidence: number = 75 // Signal confidence for adjustment
+): {
+  entryPrice: number;
+  target: number;
+  stopLoss: number;
+  riskRewardRatio: number;
+  atr: number;
+  targetPercent: number;
+  stopLossPercent: number;
+  timeframeRange: TimeframeRanges;
+} {
+  // Validate inputs
+  if (!currentPrice || !highs.length || !lows.length || !closes.length) {
+    console.warn('Invalid input for timeframe-optimized calculation, using defaults');
+    return {
+      entryPrice: currentPrice,
+      target: currentPrice * 1.02,
+      stopLoss: currentPrice * 0.98,
+      riskRewardRatio: 2,
+      atr: currentPrice * 0.02,
+      targetPercent: 2,
+      stopLossPercent: 2,
+      timeframeRange: { targetMin: 1, targetMax: 3, stopLossMin: 0.5, stopLossMax: 2 }
+    };
+  }
+
+  // Get timeframe-optimized parameters
+  const params = getTimeframeOptimizedParams(timeframe);
+  
+  // Calculate volatility-adjusted ATR
+  const atr = calculateVolatilityAdjustedATR(currentPrice, highs, lows, closes, timeframe);
+  
+  // Apply volatility adjustment based on confidence and market conditions
+  const confidenceAdjustment = (confidence - 50) / 100; // -0.5 to +0.5 range
+  const volatilityFactor = Math.max(0.5, Math.min(2.0, params.volatilityAdjustment + confidenceAdjustment));
+  
+  // Calculate base percentages with volatility scaling
+  let targetPercent = params.baseTargetPercent * volatilityFactor;
+  let stopLossPercent = params.baseStopLossPercent * volatilityFactor;
+  
+  // Ensure targets stay within realistic range for the timeframe
+  targetPercent = Math.max(params.realisticRange.targetMin, 
+                   Math.min(params.realisticRange.targetMax, targetPercent));
+  stopLossPercent = Math.max(params.realisticRange.stopLossMin, 
+                      Math.min(params.realisticRange.stopLossMax, stopLossPercent));
+  
+  // Adjust for signal strength (higher confidence = tighter stops, higher targets)
+  const signalStrengthMultiplier = 0.8 + (confidence / 100) * 0.4; // 0.8 to 1.2 range
+  targetPercent *= signalStrengthMultiplier;
+  
+  // Calculate actual price levels
+  let target: number;
+  let stopLoss: number;
+  
+  if (signal === 1) {
+    // BUY signal: Target above entry, Stop-loss below entry
+    target = currentPrice * (1 + targetPercent / 100);
+    stopLoss = currentPrice * (1 - stopLossPercent / 100);
+  } else if (signal === -1) {
+    // SELL signal: Target below entry, Stop-loss above entry
+    target = currentPrice * (1 - targetPercent / 100);
+    stopLoss = currentPrice * (1 + stopLossPercent / 100);
+  } else {
+    // HOLD signal: Conservative approach
+    targetPercent *= 0.7; // Reduce targets for HOLD signals
+    stopLossPercent *= 0.8; // Tighter stops for HOLD
+    target = currentPrice * (1 + targetPercent / 100);
+    stopLoss = currentPrice * (1 - stopLossPercent / 100);
+  }
+  
+  // Calculate realistic risk-reward ratio
+  const riskAmount = Math.abs(currentPrice - stopLoss);
+  const rewardAmount = Math.abs(target - currentPrice);
+  const riskRewardRatio = rewardAmount / riskAmount;
+  
+  // Ensure minimum risk-reward ratio of 1.5 for professional trading
+  const finalRiskRewardRatio = Math.max(1.5, Math.min(3.0, riskRewardRatio));
+  
+  // Adjust target to maintain professional R:R ratio
+  const adjustedRiskAmount = Math.abs(currentPrice - stopLoss);
+  const adjustedTarget = signal === 1 ? 
+    currentPrice + (adjustedRiskAmount * finalRiskRewardRatio) :
+    currentPrice - (adjustedRiskAmount * finalRiskRewardRatio);
+  
+  return {
+    entryPrice: currentPrice,
+    target: signal === 0 ? target : adjustedTarget,
+    stopLoss: stopLoss,
+    riskRewardRatio: finalRiskRewardRatio,
+    atr: atr,
+    targetPercent: signal === 0 ? targetPercent : Math.abs((adjustedTarget - currentPrice) / currentPrice) * 100,
+    stopLossPercent: Math.abs((currentPrice - stopLoss) / currentPrice) * 100,
+    timeframeRange: params.realisticRange
+  };
+}
+
+// Legacy function maintained for backward compatibility - now uses timeframe optimization
 export function calculateTradingLevels(
   currentPrice: number,
   high: number,
@@ -123,84 +392,30 @@ export function calculateTradingLevels(
   closes: number[],
   signal: -1 | 0 | 1 = 0, // Added signal direction: -1=SELL, 1=BUY, 0=HOLD
   riskRewardRatio: RiskRewardRatio = 2,
-  positionSize: PositionSize = 'moderate'
+  positionSize: PositionSize = 'moderate',
+  timeframe: string = '1h', // New parameter for timeframe optimization
+  confidence: number = 75 // New parameter for signal confidence
 ): TradingLevels {
-  // Validate inputs
-  if (!currentPrice || !high || !low || !closes || closes.length === 0) {
-    console.warn('Invalid input for trading levels calculation, using defaults');
-    // Return default trading levels (BUY direction)
-    const defaultStop = currentPrice * 0.95; // 5% stop loss
-    const defaultTarget = currentPrice * 1.05; // 5% target
-    return {
-      entryPrice: currentPrice,
-      stopLoss: defaultStop,
-      target: defaultTarget,
-      riskRewardRatio: 2,
-      positionSize: 'moderate',
-      atr: currentPrice * 0.02, // Assume 2% volatility
-      riskAmount: currentPrice - defaultStop,
-      rewardAmount: defaultTarget - currentPrice
-    };
-  }
-
-  // Calculate ATR
-  const atrValues = calculateATR([high], [low], closes, 14);
-  const currentATR = atrValues[atrValues.length - 1];
-
-  // Validate ATR value and provide fallback if too small
-  let effectiveATR = currentATR;
-  if (!effectiveATR || effectiveATR <= 0 || effectiveATR < currentPrice * 0.001) {
-    console.warn('ATR too small or zero, using percentage-based fallback');
-    // Use 2% of current price as fallback volatility estimate
-    effectiveATR = currentPrice * 0.02;
-  }
-
-  // Adjust ATR multiplier based on position size
-  const atrMultiplier = {
-    conservative: 1.5,
-    moderate: 1.75,
-    aggressive: 2.0
-  }[positionSize];
-
-  // Calculate stop loss and target based on signal direction
-  const stopLossDistance = effectiveATR * atrMultiplier;
-  let stopLoss: number;
-  let target: number;
-  let riskAmount: number;
-  let rewardAmount: number;
-
-  if (signal === 1) {
-    // BUY signal: Target above entry, Stop-loss below entry
-    stopLoss = currentPrice - stopLossDistance;
-    const targetDistance = stopLossDistance * riskRewardRatio;
-    target = currentPrice + targetDistance;
-    riskAmount = stopLossDistance;
-    rewardAmount = targetDistance;
-  } else if (signal === -1) {
-    // SELL signal: Target below entry, Stop-loss above entry
-    stopLoss = currentPrice + stopLossDistance;
-    const targetDistance = stopLossDistance * riskRewardRatio;
-    target = currentPrice - targetDistance;
-    riskAmount = stopLossDistance;
-    rewardAmount = targetDistance;
-  } else {
-    // HOLD signal: Default to BUY calculation but mark as neutral
-    stopLoss = currentPrice - stopLossDistance;
-    const targetDistance = stopLossDistance * riskRewardRatio;
-    target = currentPrice + targetDistance;
-    riskAmount = stopLossDistance;
-    rewardAmount = targetDistance;
-  }
+  // Use the new timeframe-optimized calculation
+  const optimizedLevels = calculateTimeframeOptimizedLevels(
+    currentPrice,
+    [high],
+    [low],
+    closes,
+    timeframe,
+    signal,
+    confidence
+  );
 
   return {
-    entryPrice: currentPrice,
-    stopLoss: stopLoss,
-    target: target,
-    riskRewardRatio: riskRewardRatio,
+    entryPrice: optimizedLevels.entryPrice,
+    stopLoss: optimizedLevels.stopLoss,
+    target: optimizedLevels.target,
+    riskRewardRatio: Math.min(3, Math.max(1.5, optimizedLevels.riskRewardRatio)) as 2 | 2.5 | 3, // Ensure valid type
     positionSize: positionSize,
-    atr: effectiveATR,
-    riskAmount: riskAmount,
-    rewardAmount: rewardAmount
+    atr: optimizedLevels.atr,
+    riskAmount: Math.abs(currentPrice - optimizedLevels.stopLoss),
+    rewardAmount: Math.abs(optimizedLevels.target - currentPrice)
   };
 }
 

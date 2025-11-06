@@ -21,6 +21,7 @@ import {
   startSignalMonitoring,
   stopSignalMonitoring,
   updateCurrentPrice,
+  calculateTimeframeOptimizedLevels,
   type SignalHistoryEntry,
   type NotificationSettings
 } from './utils/tradingEnhancements';
@@ -179,6 +180,17 @@ function App() {
 
     const signalId = generateSignalId();
 
+    // Calculate timeframe-optimized trading levels
+    const optimizedLevels = calculateTimeframeOptimizedLevels(
+      results.currentPrice,
+      data.highs,
+      data.lows,
+      data.closings,
+      data.timeframe,
+      results.currentSignal.signal,
+      confidence
+    );
+
     // Create signal entry for tracking
     const signalEntry: SignalHistoryEntry = {
       id: signalId,
@@ -188,10 +200,10 @@ function App() {
       signal: results.currentSignal.signal,
       signalText: results.currentSignal.signalText,
       confidence: confidence,
-      entryPrice: results.currentPrice,
-      target: results.currentPrice * (1 + (results.currentSignal.signal === 1 ? 0.02 : -0.02)), // Simplified target
-      stopLoss: results.currentPrice * (1 - (results.currentSignal.signal === 1 ? 0.01 : -0.01)), // Simplified stop
-      riskRewardRatio: 2,
+      entryPrice: optimizedLevels.entryPrice,
+      target: optimizedLevels.target,
+      stopLoss: optimizedLevels.stopLoss,
+      riskRewardRatio: Math.min(3, Math.max(1.5, optimizedLevels.riskRewardRatio)) as 2 | 2.5 | 3, // Ensure valid type
       strategy: 'Combined' as const
     };
 

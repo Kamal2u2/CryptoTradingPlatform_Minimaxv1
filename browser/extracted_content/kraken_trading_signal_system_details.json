@@ -1,0 +1,95 @@
+📄 Extracted from page: crypto-trading-kraken-fixed
+URL: https://hi4gfeh2isaf.space.minimax.io/
+
+Extracted content:
+```json
+{
+  "title": "crypto-trading-kraken-fixed",
+  "url": "https://hi4gfeh2isaf.space.minimax.io/",
+  "summary": "This page describes a crypto trading platform that provides real-time trading signals and market data sourced directly from the Kraken API. It features 53 technical indicators and 24 trading strategies to generate signals for various cryptocurrencies and timeframes. The platform incorporates advanced risk management tools, including configurable risk-reward ratios and ATR-based stop-loss settings. It also offers live signal monitoring, performance metrics, and a comprehensive dashboard of indicators and strategies.",
+  "key_points": [
+    {
+      "category": "Trading Signal System Overview",
+      "details": [
+        "Based on 53 Technical Indicators and 24 Trading Strategies.",
+        "Generates 'Combined signals' using strategies like 'RSI + MACD strategies'.",
+        "Utilizes Real-Time Market Data from Kraken API, explicitly stating 'NO simulation or mock data - only live market information'.",
+        "Offers a Professional Signal Monitoring System with real-time WebSocket monitoring."
+      ]
+    },
+    {
+      "category": "Cryptocurrency Options",
+      "options": [
+        "Bitcoin (BTC)",
+        "Ethereum (ETH)",
+        "Cardano (ADA)",
+        "Solana (SOL)",
+        "Polkadot (DOT)"
+      ]
+    },
+    {
+      "category": "Available Timeframes",
+      "timeframes": [
+        "1 Minute",
+        "5 Minutes",
+        "15 Minutes",
+        "30 Minutes",
+        "1 Hour",
+        "4 Hours",
+        "1 Day",
+        "3 Days",
+        "1 Week"
+      ]
+    },
+    {
+      "category": "Signal Calculations and Indicators",
+      "details": [
+        "**Example Signal (BTC/USDT, 1H)**: 'HOLD' with 'Confidence 75.0% HIGH'.",
+        "**RSI (14-period)**: Current Value 47.72, Signal Bearish Territory, Oversold ≤ 30, Overbought ≥ 70.",
+        "**MACD (12,26,9)**: MACD Line 72.4068, Signal Line 149.5578, Histogram -77.1509, Signal Bearish (Potential Sell), MACD vs Signal Below.",
+        "**Strategy Comparison for example signal**: RSI Strategy HOLD, MACD Strategy HOLD, Combined Strategy HOLD.",
+        "**Strategy Dashboard Consensus**: NEUTRAL (Total 24 Strategies: 6 Buy, 11 Sell, 7 Hold).",
+        "**Indicator Dashboard**: Lists 53 indicators categorized as Trend (24), Momentum (9), Volatility (11), and Volume (9), each with a current calculated value."
+      ]
+    },
+    {
+      "category": "ATR Values",
+      "details": [
+        "**Trade-specific ATR (14)**: $2,062.4000 (used in 'Trade Calculations' for risk management).",
+        "**Volatility Indicator ATR**: $80.0000 (listed as one of the 11 'Volatility Indicators')."
+      ]
+    },
+    {
+      "category": "Risk Management Features",
+      "details": [
+        "**Enhanced Confidence Signal**: Signals are provided with Confidence levels (e.g., 75.0% HIGH).",
+        "**Entry, Target, and Stop Loss Levels**: Provided for each signal (e.g., Entry $103,120.00, Target $112,143.00, Stop Loss $99,510.80).",
+        "**Configurable Risk-Reward Ratio**: Options include Conservative (1:2), Moderate (1:2.5), Aggressive (1:3).",
+        "**ATR-based Position Sizing/Stop-Loss Settings**: Position Size determined by ATR multiples for stop levels:",
+        "  - Conservative: Tighter stops (1.5x ATR)",
+        "  - Moderate: Balanced stops (1.75x ATR)",
+        "  - Aggressive: Wider stops (2x ATR)",
+        "**Calculated Trade Metrics**: Risk Amount, Reward Amount, Potential Profit.",
+        "**Current Market Proximity**: 'To Target' and 'To Stop' percentages shown."
+      ]
+    },
+    {
+      "category": "Volatility-Based Calculations or Indicators",
+      "details": [
+        "**Explicit Volatility Indicators (11)**: Acceleration Bands, ATR, Bollinger Bands, BB Width, Chandelier Exit, Donchian Channel, Keltner Channel, Moving Std Dev, Projection Oscillator, True Range, Ulcer Index.",
+        "**ATR Integration in Risk Management**: ATR is directly used to define stop-loss levels in 'Position Settings' for different risk profiles (1.5x ATR, 1.75x ATR, 2x ATR)."
+      ]
+    },
+    {
+      "category": "Additional Features",
+      "details": [
+        "**Performance Metrics**: Tracks Total, Active, Win Rate, and Total P&L of signals.",
+        "**Smart Notifications**: Audio alerts and browser notifications with confidence-based filtering.",
+        "**Hotkey Support**: 'T' (Take), 'I' (Ignore), 'Spacebar' (Refresh live data) for quick actions."
+      ]
+    }
+  ],
+  "relevant_links": [],
+  "file_name": "kraken_trading_signal_system_details.json"
+}
+```

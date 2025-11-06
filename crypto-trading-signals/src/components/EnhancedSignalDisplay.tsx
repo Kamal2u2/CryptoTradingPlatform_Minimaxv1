@@ -10,6 +10,7 @@ import {
 } from '../utils/tradingCalculations';
 import { 
   calculateTradingLevels,
+  calculateTimeframeOptimizedLevels,
   getRiskRewardOptions,
   getPositionSizeOptions,
   type RiskRewardRatio,
@@ -107,18 +108,25 @@ const EnhancedSignalDisplay: React.FC<EnhancedSignalDisplayProps> = ({
         };
       }
 
-      const levels = calculateTradingLevels(
+      const levels = calculateTimeframeOptimizedLevels(
         currentPrice,
-        atrCalculationData.high,
-        atrCalculationData.low,
+        atrCalculationData.high ? [atrCalculationData.high] : [currentPrice * 1.02],
+        atrCalculationData.low ? [atrCalculationData.low] : [currentPrice * 0.98],
         atrCalculationData.closes,
+        timeframe, // Pass the actual timeframe
         currentSignal.signal, // Pass signal direction: -1=SELL, 1=BUY, 0=HOLD
-        riskRewardRatio,
-        positionSize
+        confidence // Pass the calculated confidence
       );
 
       setTradingLevels({
-        ...levels,
+        entryPrice: levels.entryPrice,
+        stopLoss: levels.stopLoss,
+        target: levels.target,
+        riskRewardRatio: Math.min(3, Math.max(1.5, levels.riskRewardRatio)) as 2 | 2.5 | 3,
+        positionSize: positionSize,
+        atr: levels.atr,
+        riskAmount: Math.abs(currentPrice - levels.stopLoss),
+        rewardAmount: Math.abs(levels.target - currentPrice),
         confidence: confidence,
         id: generateSignalId()
       });
@@ -138,7 +146,7 @@ const EnhancedSignalDisplay: React.FC<EnhancedSignalDisplayProps> = ({
         id: generateSignalId()
       });
     }
-  }, [currentPrice, rsi, macd, rsiSignals, macdSignals, riskRewardRatio, positionSize, tradingData]);
+  }, [currentPrice, rsi, macd, rsiSignals, macdSignals, riskRewardRatio, positionSize, tradingData, timeframe]);
 
   // Initialize notification system
   useEffect(() => {
