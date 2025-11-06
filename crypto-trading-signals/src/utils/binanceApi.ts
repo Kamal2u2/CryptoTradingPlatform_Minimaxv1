@@ -1,37 +1,51 @@
 /**
- * Real-Time Cryptocurrency Data from Binance API
+ * Real-Time Cryptocurrency Data from Kraken API
  * Fetches actual OHLCV data for production-ready trading analysis
+ * NO SIMULATION - All data is real market data from Kraken
  */
 
 import type { OHLCVData } from './tradingCalculations';
 
-// Binance API endpoint for klines (candlestick data)
-const BINANCE_API = 'https://api.binance.com/api/v3/klines';
+// Kraken REST API endpoints
+const KRAKEN_API_BASE = 'https://api.kraken.com/0/public';
 
-// Map our timeframes to Binance intervals
-const TIMEFRAME_MAP: Record<string, string> = {
-  '1m': '1m',
-  '5m': '5m',
-  '15m': '15m',
-  '30m': '30m',
-  '1h': '1h',
-  '4h': '4h',
-  '1d': '1d',
-  '3d': '3d',
-  '1w': '1w',
+// Map our symbols to Kraken symbols
+const SYMBOL_MAP: Record<string, string> = {
+  'BTC/USDT': 'XBTUSD',
+  'ETH/USDT': 'XETHUSD', 
+  'ADA/USDT': 'ADAUSD',
+  'SOL/USDT': 'SOLUSD',
+  'DOT/USDT': 'DOTUSD'
 };
 
-// Map our symbols to Binance symbols (remove slash)
-function toBinanceSymbol(symbol: string): string {
-  return symbol.replace('/', '');
-}
+// Kraken ticker uses different symbols for some pairs
+const TICKER_SYMBOL_MAP: Record<string, string> = {
+  'BTC/USDT': 'BTCUSD',
+  'ETH/USDT': 'ETHUSD', 
+  'ADA/USDT': 'ADAUSD',
+  'SOL/USDT': 'SOLUSD',
+  'DOT/USDT': 'DOTUSD'
+};
+
+// Map our timeframes to Kraken intervals
+const TIMEFRAME_MAP: Record<string, string> = {
+  '1m': '1',
+  '5m': '5', 
+  '15m': '15',
+  '30m': '30',
+  '1h': '60',
+  '4h': '240',
+  '1d': '1440',
+  '3d': '4320',
+  '1w': '10080',
+};
 
 /**
- * Fetch real OHLCV data from Binance API
+ * Fetch real OHLCV data from Kraken API
  * @param symbol Trading pair (e.g., 'BTC/USDT')
  * @param timeframe Timeframe (e.g., '1h', '1d')
- * @param limit Number of candles to fetch (default 200, max 1000)
- * @returns OHLCVData with real market data
+ * @param limit Number of candles to fetch (default 200, max 720)
+ * @returns OHLCVData with real market data from Kraken
  */
 export async function fetchRealCryptoData(
   symbol: string,
@@ -39,20 +53,44 @@ export async function fetchRealCryptoData(
   limit = 200
 ): Promise<OHLCVData> {
   try {
-    const binanceSymbol = toBinanceSymbol(symbol);
-    const binanceInterval = TIMEFRAME_MAP[timeframe] || '1h';
+    const krakenSymbol = SYMBOL_MAP[symbol];
+    if (!krakenSymbol) {
+      throw new Error(`Symbol ${symbol} not supported by Kraken API`);
+    }
+
+    const krakenInterval = TIMEFRAME_MAP[timeframe];
+    if (!krakenInterval) {
+      throw new Error(`Timeframe ${timeframe} not supported by Kraken API`);
+    }
     
-    const url = `${BINANCE_API}?symbol=${binanceSymbol}&interval=${binanceInterval}&limit=${limit}`;
+    // Use Kraken OHLC endpoint for historical data
+    const url = `${KRAKEN_API_BASE}/OHLC?pair=${krakenSymbol}&interval=${krakenInterval}&count=${Math.min(limit, 720)}`;
     
+    console.log(`🌐 Fetching real Kraken data: ${url}`);
     const response = await fetch(url);
     
     if (!response.ok) {
-      throw new Error(`Binance API error: ${response.status} ${response.statusText}`);
+      throw new Error(`Kraken API error: ${response.status} ${response.statusText}`);
     }
     
     const data = await response.json();
     
-    // Binance kline format: [timestamp, open, high, low, close, volume, ...]
+    // Check for Kraken API errors
+    if (data.error && data.error.length > 0) {
+      throw new Error(`Kraken API error: ${data.error.join(', ')}`);
+    }
+    
+    if (!data.result || Object.keys(data.result).length === 0) {
+      throw new Error('No data received from Kraken API');
+    }
+    
+    // Kraken OHLC format: { "pair": [[timestamp, open, high, low, close, vwap, volume, count], ...] }
+    const ohlcData = Object.values(data.result)[0] as any[][];
+    
+    if (!ohlcData || ohlcData.length === 0) {
+      throw new Error('No OHLC data received from Kraken');
+    }
+    
     const timestamps: Date[] = [];
     const openings: number[] = [];
     const highs: number[] = [];
@@ -60,14 +98,16 @@ export async function fetchRealCryptoData(
     const closings: number[] = [];
     const volumes: number[] = [];
     
-    for (const kline of data) {
-      timestamps.push(new Date(kline[0]));
-      openings.push(parseFloat(kline[1]));
-      highs.push(parseFloat(kline[2]));
-      lows.push(parseFloat(kline[3]));
-      closings.push(parseFloat(kline[4]));
-      volumes.push(parseFloat(kline[5]));
+    for (const candle of ohlcData) {
+      timestamps.push(new Date(candle[0] * 1000)); // Kraken returns seconds, convert to milliseconds
+      openings.push(parseFloat(candle[1]));
+      highs.push(parseFloat(candle[2]));
+      lows.push(parseFloat(candle[3]));
+      closings.push(parseFloat(candle[4]));
+      volumes.push(parseFloat(candle[6])); // Volume is at index 6 in Kraken format
     }
+    
+    console.log(`✅ Successfully fetched ${closings.length} real candles from Kraken for ${symbol}`);
     
     return {
       timestamps,
@@ -80,44 +120,98 @@ export async function fetchRealCryptoData(
       timeframe,
     };
   } catch (error) {
-    console.error('Error fetching Binance data:', error);
-    throw new Error(`Failed to fetch real market data: ${error instanceof Error ? error.message : 'Unknown error'}`);
+    console.error('❌ Error fetching Kraken data:', error);
+    throw new Error(`Failed to fetch real market data from Kraken: ${error instanceof Error ? error.message : 'Unknown error'}`);
   }
 }
 
 /**
- * Fetch current price for a symbol
+ * Fetch current price for a symbol from Kraken
  * @param symbol Trading pair (e.g., 'BTC/USDT')
- * @returns Current price
+ * @returns Current price from Kraken
  */
 export async function fetchCurrentPrice(symbol: string): Promise<number> {
   try {
-    const binanceSymbol = toBinanceSymbol(symbol);
-    const url = `https://api.binance.com/api/v3/ticker/price?symbol=${binanceSymbol}`;
+    // Get the ticker data using the correct ticker symbol mapping
+    const tickerPair = TICKER_SYMBOL_MAP[symbol];
+    const url = `${KRAKEN_API_BASE}/Ticker?pair=${tickerPair}`;
     
+    console.log(`💰 Fetching real price from Kraken: ${url}`);
     const response = await fetch(url);
     
     if (!response.ok) {
-      throw new Error(`Binance API error: ${response.status}`);
+      throw new Error(`Kraken API error: ${response.status}`);
     }
     
     const data = await response.json();
-    return parseFloat(data.price);
+    
+    // Check for Kraken API errors
+    if (data.error && data.error.length > 0) {
+      throw new Error(`Kraken API error: ${data.error.join(', ')}`);
+    }
+    
+    if (!data.result || Object.keys(data.result).length === 0) {
+      throw new Error('No ticker data received from Kraken');
+    }
+    
+    // Get the first ticker result
+    const tickerData = Object.values(data.result)[0] as any;
+    const price = parseFloat(tickerData.c[0]); // c[0] is the last trade price in Kraken format
+    
+    if (isNaN(price)) {
+      throw new Error('Invalid price data received from Kraken');
+    }
+    
+    console.log(`💰 Real price from Kraken: ${symbol} = ${price}`);
+    return price;
   } catch (error) {
-    console.error('Error fetching current price:', error);
+    console.error('❌ Error fetching current price from Kraken:', error);
     throw error;
   }
 }
 
 /**
- * Check if Binance API is accessible
+ * Check if Kraken API is accessible
  * @returns true if API is accessible
  */
 export async function checkBinanceConnection(): Promise<boolean> {
   try {
-    const response = await fetch('https://api.binance.com/api/v3/ping');
-    return response.ok;
+    // Check Kraken system status endpoint
+    const response = await fetch(`${KRAKEN_API_BASE}/SystemStatus`);
+    const data = await response.json();
+    
+    // Kraken returns { "error": [], "result": { "status": "online" } }
+    return data.result && data.result.status === 'online';
   } catch {
     return false;
+  }
+}
+
+/**
+ * Get supported Kraken trading pairs
+ * @returns Array of supported trading pairs
+ */
+export async function getSupportedPairs(): Promise<string[]> {
+  try {
+    const response = await fetch(`${KRAKEN_API_BASE}/AssetPairs`);
+    const data = await response.json();
+    
+    if (data.error && data.error.length > 0) {
+      throw new Error(`Kraken API error: ${data.error.join(', ')}`);
+    }
+    
+    const pairs = Object.keys(data.result || {}).map(pair => {
+      // Convert Kraken format back to our format
+      const reverseMap: Record<string, string> = {};
+      Object.entries(SYMBOL_MAP).forEach(([ourSymbol, krakenSymbol]) => {
+        reverseMap[krakenSymbol] = ourSymbol;
+      });
+      return reverseMap[pair] || pair;
+    });
+    
+    return pairs.filter(symbol => symbol in SYMBOL_MAP);
+  } catch (error) {
+    console.error('Error fetching supported pairs:', error);
+    return Object.keys(SYMBOL_MAP);
   }
 }

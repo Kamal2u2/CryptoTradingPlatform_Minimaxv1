@@ -32,66 +32,6 @@ export interface CombinedResults {
   priceChangePercent: number;
 }
 
-// Generate realistic mock OHLCV data for testing
-export function generateMockData(
-  symbol: string, 
-  timeframe: string, 
-  limit = 100, 
-  basePrice = 50000
-): OHLCVData {
-  const data: Array<[number, number, number, number, number, number]> = [];
-  const now = Date.now();
-  
-  // Calculate interval in milliseconds
-  const intervalMs = {
-    '1m': 60000,
-    '5m': 300000,
-    '15m': 900000,
-    '30m': 1800000,
-    '1h': 3600000,
-    '4h': 14400000,
-    '1d': 86400000,
-    '3d': 259200000,
-    '1w': 604800000
-  }[timeframe] || 3600000;
-  
-  let currentPrice = basePrice;
-  
-  for (let i = limit - 1; i >= 0; i--) {
-    const timestamp = now - (i * intervalMs);
-    
-    // Generate realistic price movements (random walk with trend)
-    const volatility = 0.02; // 2% volatility
-    const trend = Math.sin(i / 20) * 0.001; // Subtle trend
-    const randomChange = (Math.random() - 0.5) * volatility + trend;
-    
-    const open = currentPrice;
-    const change = open * randomChange;
-    const close = open + change;
-    
-    // Generate high/low based on open/close
-    const high = Math.max(open, close) * (1 + Math.random() * 0.01);
-    const low = Math.min(open, close) * (1 - Math.random() * 0.01);
-    
-    // Generate volume
-    const volume = Math.random() * 1000 + 500;
-    
-    data.push([timestamp, open, high, low, close, volume]);
-    currentPrice = close;
-  }
-  
-  return {
-    timestamps: data.map(kline => new Date(kline[0])),
-    openings: data.map(kline => kline[1]),
-    highs: data.map(kline => kline[2]),
-    lows: data.map(kline => kline[3]),
-    closings: data.map(kline => kline[4]),
-    volumes: data.map(kline => kline[5]),
-    symbol: symbol,
-    timeframe: timeframe
-  };
-}
-
 // Enhanced RSI calculation with proper smoothing
 export function calculateRSI(prices: number[], period = 14): number[] {
   if (prices.length < period + 1) {

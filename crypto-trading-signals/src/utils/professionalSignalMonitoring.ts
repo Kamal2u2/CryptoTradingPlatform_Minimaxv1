@@ -54,29 +54,57 @@ class RealTimePriceFeed {
 
   async connect(): Promise<void> {
     try {
-      // Use Binance WebSocket API for real-time price monitoring
-      const binanceSymbol = this.symbol.replace('/', '').toLowerCase();
-      const wsUrl = `wss://stream.binance.com:9443/ws/${binanceSymbol}@trade`;
+      // Use Kraken WebSocket API for real-time price monitoring
+      const symbolMap: Record<string, string> = {
+        'BTC/USDT': 'BTC/USD',
+        'ETH/USDT': 'ETH/USD',
+        'ADA/USDT': 'ADA/USD',
+        'SOL/USDT': 'SOL/USD',
+        'DOT/USDT': 'DOT/USD'
+      };
       
-      console.log(`🔌 Connecting to Binance WebSocket: ${wsUrl}`);
+      const krakenSymbol = symbolMap[this.symbol];
+      if (!krakenSymbol) {
+        throw new Error(`Symbol ${this.symbol} not supported by Kraken WebSocket`);
+      }
+      
+      const wsUrl = 'wss://ws.kraken.com';
+      
+      console.log(`🔌 Connecting to Kraken WebSocket for ${this.symbol} (${krakenSymbol})`);
       this.websocket = new WebSocket(wsUrl);
       
       this.websocket.onopen = () => {
-        console.log(`✅ Connected to Binance WebSocket for ${this.symbol} (${binanceSymbol})`);
+        console.log(`✅ Connected to Kraken WebSocket for ${this.symbol}`);
         this.reconnectAttempts = 0;
+        
+        // Subscribe to ticker data
+        const subscribeMessage = {
+          event: 'subscribe',
+          pair: [krakenSymbol],
+          subscription: {
+            name: 'ticker'
+          }
+        };
+        
+        this.websocket!.send(JSON.stringify(subscribeMessage));
       };
 
       this.websocket.onmessage = (event) => {
         const data = JSON.parse(event.data);
         
-        if (data.p) { // Trade price
-          const price = parseFloat(data.p);
-          const timestamp = data.T;
+        // Kraken ticker format: [channelID, { 'c': ['last_price', 'lot_volume'], ... }, 'ticker', 'symbol']
+        if (Array.isArray(data) && data.length >= 4 && data[2] === 'ticker') {
+          const tickerData = data[1];
           
-          // Notify all subscribers
-          this.subscriptions.forEach(callback => {
-            callback(price, timestamp);
-          });
+          if (tickerData.c && tickerData.c[0]) { // 'c' array contains current price
+            const price = parseFloat(tickerData.c[0]);
+            const timestamp = Date.now();
+            
+            // Notify all subscribers
+            this.subscriptions.forEach(callback => {
+              callback(price, timestamp);
+            });
+          }
         }
       };
 
@@ -93,7 +121,7 @@ class RealTimePriceFeed {
     } catch (error) {
       console.error(`❌ Failed to connect WebSocket for ${this.symbol}:`, error);
       console.log(`📝 WebSocket connection failed - real-time monitoring unavailable`);
-      console.log(`💡 This is expected if Binance API is geo-restricted in current location`);
+      console.log(`💡 Check if Kraken WebSocket is accessible`);
       this.handleReconnect();
     }
   }

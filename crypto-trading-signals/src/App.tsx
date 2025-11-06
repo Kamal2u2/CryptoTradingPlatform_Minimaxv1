@@ -1,6 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import {
-  generateMockData,
   calculateCombinedStrategy,
   getSignalColor,
   getSignalBgColor,
@@ -74,8 +73,9 @@ function App() {
   const [tradingData, setTradingData] = useState<OHLCVData | null>(null);
   const [tradingResults, setTradingResults] = useState<CombinedResults | null>(null);
   const [isLoading, setIsLoading] = useState(true);
-  const [useRealData, setUseRealData] = useState(true); // Default to real data
-  const [dataSource, setDataSource] = useState<'real' | 'mock'>('real');
+  const [useRealData, setUseRealData] = useState(true); // Always real data
+  const [dataSource, setDataSource] = useState<'kraken' | 'error'>('kraken');
+  const [lastError, setLastError] = useState<string | null>(null);
   
   // Phase 1 Enhancement State
   const [notificationSettings, setNotificationSettings] = useState(getNotificationSettings());
@@ -84,52 +84,17 @@ function App() {
 
   // Fetch trading data when symbol or timeframe changes
   const generateTradingData = useMemo(() => {
-    const symbolInfo = SUPPORTED_SYMBOLS.find(s => s.value === selectedSymbol);
     return async () => {
       setIsLoading(true);
+      setLastError(null);
       
       try {
-        let data: OHLCVData;
+        console.log(`🌐 Fetching real-time Kraken data for ${selectedSymbol} ${selectedTimeframe}`);
         
-        // Try to fetch real data first
-        if (useRealData) {
-          try {
-            console.log(`🌐 Attempting to fetch real Binance data for ${selectedSymbol} ${selectedTimeframe}`);
-            data = await fetchRealCryptoData(selectedSymbol, selectedTimeframe, 200);
-            setDataSource('real');
-            console.log(`✅ Successfully fetched real Binance data: ${data.closings.length} candles`);
-          } catch (error) {
-            console.warn('⚠️ Failed to fetch real Binance data, falling back to mock data:', error);
-            console.log('📝 Reason: Binance API may be geo-restricted or unavailable in current location');
-            
-            // Enhanced fallback with realistic market simulation
-            const basePrice = symbolInfo?.basePrice || 50000;
-            const isMajorPair = ['BTC/USDT', 'ETH/USDT'].includes(selectedSymbol);
-            
-            // Use more realistic base prices for major pairs
-            const realisticBasePrice = isMajorPair ? basePrice : basePrice * (0.5 + Math.random());
-            
-            data = generateMockData(
-              selectedSymbol,
-              selectedTimeframe,
-              200,
-              realisticBasePrice
-            );
-            setDataSource('mock');
-            console.log(`🎭 Generated realistic mock data for ${selectedSymbol} @ ~$${realisticBasePrice.toFixed(2)}`);
-          }
-        } else {
-          // Use mock data (testing/simulation mode)
-          const mockBasePrice = symbolInfo?.basePrice || 50000;
-          data = generateMockData(
-            selectedSymbol,
-            selectedTimeframe,
-            200,
-            mockBasePrice
-          );
-          setDataSource('mock');
-          console.log(`🎭 Using mock data for testing: ${selectedSymbol} @ ~$${mockBasePrice.toFixed(2)}`);
-        }
+        // ONLY fetch real data from Kraken - NO FALLBACKS
+        const data = await fetchRealCryptoData(selectedSymbol, selectedTimeframe, 200);
+        setDataSource('kraken');
+        console.log(`✅ Successfully fetched ${data.closings.length} real candles from Kraken for ${selectedSymbol}`);
         
         setTradingData(data);
         
@@ -146,11 +111,13 @@ function App() {
         // Check for new signals and trigger notifications
         handleSignalNotifications(results, data);
       } catch (error) {
-        console.error('Error generating trading data:', error);
+        console.error('❌ Error fetching real Kraken data:', error);
+        setDataSource('error');
+        setLastError(error instanceof Error ? error.message : 'Unknown error');
         setIsLoading(false);
       }
     };
-  }, [selectedSymbol, selectedTimeframe, useRealData]);
+  }, [selectedSymbol, selectedTimeframe]);
 
   useEffect(() => {
     generateTradingData();
@@ -170,7 +137,7 @@ function App() {
     };
   }, []);
 
-  // Auto-refresh every 30 seconds to simulate real-time data
+  // Auto-refresh every 30 seconds for real-time data updates
   useEffect(() => {
     const interval = setInterval(() => {
       generateTradingData();
@@ -273,42 +240,37 @@ function App() {
       <header className="bg-gray-800 border-b border-gray-700 px-6 py-4">
         <div className="flex items-center justify-between">
           <div>
-            <h1 className="text-2xl font-bold text-white">Crypto Trading Platform - Complete Analysis Suite</h1>
-            <p className="text-gray-400 text-sm">53 Technical Indicators | 24 Trading Strategies | Real-Time Market Data</p>
+            <h1 className="text-2xl font-bold text-white">Crypto Trading Platform - Live Kraken Data Only</h1>
+            <p className="text-gray-400 text-sm">53 Technical Indicators | 24 Trading Strategies | Real-Time Market Data (Kraken API)</p>
           </div>
           <div className="flex items-center space-x-4">
-            {/* Data Source Indicator with Toggle */}
+            {/* Data Source Indicator - Kraken Only */}
             <div className="text-right">
               <div className="text-sm text-gray-400 mb-1">Data Source</div>
               <div className="flex items-center space-x-2">
-                <div className={`w-2 h-2 rounded-full mr-2 ${dataSource === 'real' ? 'bg-green-400' : 'bg-yellow-400'}`}></div>
-                <span className={`font-medium text-xs ${dataSource === 'real' ? 'text-green-400' : 'text-yellow-400'}`}>
-                  {dataSource === 'real' ? 'Binance Live' : 'Simulated'}
+                <div className={`w-2 h-2 rounded-full mr-2 ${dataSource === 'kraken' ? 'bg-green-400' : 'bg-red-400'}`}></div>
+                <span className={`font-medium text-xs ${dataSource === 'kraken' ? 'text-green-400' : 'text-red-400'}`}>
+                  {dataSource === 'kraken' ? 'Kraken Live' : 'Error'}
                 </span>
-                <button
-                  onClick={() => {
-                    setUseRealData(!useRealData);
-                    console.log(`Data source switched to: ${!useRealData ? 'real' : 'simulated'} mode`);
-                  }}
-                  className={`text-xs px-2 py-0.5 rounded transition-colors ${
-                    useRealData 
-                      ? 'bg-green-600 hover:bg-green-700 text-white' 
-                      : 'bg-yellow-600 hover:bg-yellow-700 text-white'
-                  }`}
-                  title={`Switch to ${useRealData ? 'simulated' : 'real'} data`}
-                >
-                  {useRealData ? 'LIVE' : 'TEST'}
-                </button>
               </div>
+              {lastError && (
+                <div className="text-xs text-red-400 mt-1">
+                  {lastError}
+                </div>
+              )}
             </div>
-            {/* Enhanced Status Indicators */}
+            
+            {/* Real-time status indicator */}
             <div className="text-right">
-              <div className="text-sm text-gray-400">Market Status</div>
+              <div className="text-sm text-gray-400">Real-Time Status</div>
               <div className="flex items-center">
-                <div className="w-2 h-2 bg-green-400 rounded-full mr-2"></div>
-                <span className="text-green-400 font-medium">Active</span>
+                <div className={`w-2 h-2 rounded-full mr-2 ${dataSource === 'kraken' ? 'bg-green-400 animate-pulse' : 'bg-red-400'}`}></div>
+                <span className={`font-medium ${dataSource === 'kraken' ? 'text-green-400' : 'text-red-400'}`}>
+                  {dataSource === 'kraken' ? 'Live Data' : 'Disconnected'}
+                </span>
               </div>
             </div>
+            
             <div className="text-right">
               <div className="text-sm text-gray-400">Last Update</div>
               <div className="text-white font-mono text-sm">
@@ -338,11 +300,40 @@ function App() {
         onRefresh={generateTradingData}
       />
 
+      {/* Real-time Data Alert */}
+      {dataSource !== 'kraken' && (
+        <div className="bg-red-900 border-l-4 border-red-500 p-4 mx-6 mt-6 rounded">
+          <div className="flex">
+            <div className="flex-shrink-0">
+              <svg className="h-5 w-5 text-red-400" viewBox="0 0 20 20" fill="currentColor">
+                <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clipRule="evenodd" />
+              </svg>
+            </div>
+            <div className="ml-3">
+              <h3 className="text-sm font-medium text-red-800">
+                Real-Time Data Connection Error
+              </h3>
+              <div className="mt-2 text-sm text-red-700">
+                <p>Unable to connect to Kraken API. All trading signals are based on real market data only. Please check your internet connection and try refreshing the data.</p>
+              </div>
+              <div className="mt-4">
+                <button
+                  onClick={generateTradingData}
+                  className="bg-red-800 hover:bg-red-900 text-white text-xs font-medium py-1 px-2 rounded"
+                >
+                  Retry Connection
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
       <div className="flex flex-col lg:flex-row gap-6 p-6">
         {/* Main Trading Area */}
         <div className="flex-1 space-y-6">
           {/* Enhanced Current Signal Display */}
-          {tradingResults && (
+          {tradingResults && dataSource === 'kraken' && (
             <EnhancedSignalDisplay
               symbol={selectedSymbol}
               timeframe={selectedTimeframe}
@@ -357,10 +348,10 @@ function App() {
             <div className="px-6 py-4 bg-gray-800 border-b border-gray-700">
               <div className="flex items-center justify-between">
                 <h3 className="text-lg font-semibold text-white">
-                  🚀 Professional Signal Monitoring System
+                  🚀 Professional Signal Monitoring System - Live Data
                 </h3>
                 <div className="text-xs text-gray-400">
-                  Real-time WebSocket monitoring with multi-layer exit strategies
+                  Real-time WebSocket monitoring with Kraken live data
                 </div>
               </div>
             </div>
@@ -370,7 +361,7 @@ function App() {
           </div>
 
           {/* Trading Chart */}
-          {tradingData && tradingResults && (
+          {tradingData && tradingResults && dataSource === 'kraken' && (
             <TradingChart
               data={tradingData}
               results={tradingResults}
@@ -379,12 +370,12 @@ function App() {
           )}
 
           {/* Comprehensive Indicator Dashboard */}
-          {tradingData && (
+          {tradingData && dataSource === 'kraken' && (
             <IndicatorDashboard data={tradingData} />
           )}
 
           {/* Enhanced Signal History */}
-          {tradingData && tradingResults && (
+          {tradingData && tradingResults && dataSource === 'kraken' && (
             <SignalHistoryComponent
               symbol={selectedSymbol}
               timeframe={selectedTimeframe}
@@ -393,7 +384,7 @@ function App() {
           )}
 
           {/* Comprehensive Strategy Dashboard */}
-          {tradingData && (
+          {tradingData && dataSource === 'kraken' && (
             <StrategyDashboard data={tradingData} />
           )}
         </div>
@@ -401,7 +392,7 @@ function App() {
         {/* Enhanced Sidebar */}
         <div className="lg:w-80 space-y-6">
           {/* Quick Trade Panel */}
-          {tradingResults && (
+          {tradingResults && dataSource === 'kraken' && (
             <QuickTradePanel
               symbol={selectedSymbol}
               timeframe={selectedTimeframe}
@@ -412,21 +403,21 @@ function App() {
           )}
 
           {/* Indicator Values */}
-          {tradingResults && (
+          {tradingResults && dataSource === 'kraken' && (
             <IndicatorValues
               results={tradingResults}
             />
           )}
 
           {/* Market Info */}
-          {tradingData && (
+          {tradingData && dataSource === 'kraken' && (
             <div className="bg-gray-800 rounded-lg p-4 border border-gray-700">
-              <h3 className="text-lg font-semibold mb-4">Market Information</h3>
+              <h3 className="text-lg font-semibold mb-4">Market Information (Live Data)</h3>
               <div className="space-y-3">
                 <div className="flex justify-between">
                   <span className="text-gray-400">Data Source:</span>
-                  <span className={`font-medium ${dataSource === 'real' ? 'text-green-400' : 'text-yellow-400'}`}>
-                    {dataSource === 'real' ? 'Binance API' : 'Simulated'}
+                  <span className="font-medium text-green-400">
+                    Kraken API (Live)
                   </span>
                 </div>
                 <div className="flex justify-between">
@@ -463,43 +454,43 @@ function App() {
 
           {/* Enhanced Strategy Info */}
           <div className="bg-gray-800 rounded-lg p-4 border border-gray-700">
-            <h3 className="text-lg font-semibold mb-4">Enhanced Trading Features</h3>
+            <h3 className="text-lg font-semibold mb-4">Live Trading Features (Kraken Data)</h3>
             <div className="space-y-3">
               <div>
-                <h4 className="font-medium text-green-400">Target & Stop-Loss</h4>
+                <h4 className="font-medium text-green-400">Real Market Data</h4>
                 <p className="text-sm text-gray-400">
-                  Dynamic ATR-based position sizing with customizable risk-reward ratios 
-                  (1:2, 1:2.5, 1:3) for precise trade management.
+                  All trading signals are based on real-time data from Kraken exchange. 
+                  NO simulation or mock data - only live market information.
                 </p>
               </div>
               <div>
-                <h4 className="font-medium text-blue-400">Signal Tracking</h4>
+                <h4 className="font-medium text-blue-400">Professional Signal Tracking</h4>
                 <p className="text-sm text-gray-400">
                   Complete signal history with win rate calculation, 
-                  performance analytics, and outcome tracking.
+                  performance analytics, and outcome tracking based on real market data.
                 </p>
               </div>
               <div>
                 <h4 className="font-medium text-purple-400">Smart Notifications</h4>
                 <p className="text-sm text-gray-400">
                   Audio alerts and browser notifications with confidence-based filtering 
-                  and customizable alert settings.
+                  and customizable alert settings for live trading signals.
                 </p>
               </div>
               <div>
                 <h4 className="font-medium text-yellow-400">Hotkey Support</h4>
                 <p className="text-sm text-gray-400">
                   Quick trade actions with keyboard shortcuts: T (Take), I (Ignore), 
-                  Spacebar (Refresh).
+                  Spacebar (Refresh live data).
                 </p>
               </div>
             </div>
           </div>
 
-          {/* Legacy Signal Display (for compatibility) */}
-          {tradingResults && (
+          {/* Legacy Signal Display (for compatibility) - Live Data Only */}
+          {tradingResults && dataSource === 'kraken' && (
             <div className="bg-gray-800 rounded-lg p-4 border border-gray-700">
-              <h3 className="text-lg font-semibold mb-4">Classic Signal Display</h3>
+              <h3 className="text-lg font-semibold mb-4">Classic Signal Display (Live)</h3>
               <div className="space-y-3">
                 <div className="flex justify-between">
                   <span className="text-gray-400">Current Signal:</span>
