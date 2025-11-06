@@ -180,19 +180,19 @@ function App() {
     // Process signals with adaptive thresholds based on timeframe
     const signalStrength = Math.abs(results.currentSignal.signal);
     
-    // Adaptive threshold: looser for short timeframes, stricter for long timeframes
+    // Adaptive threshold: looser for short timeframes, stricter for long timeframes (Matched to signal generation)
     const getThreshold = (tf: string) => {
       switch (tf) {
-        case '1m': return 0.01; // Very loose for scalping
-        case '5m': return 0.02;
-        case '15m': return 0.05;
-        case '30m': return 0.08;
-        case '1h': return 0.1;  // Standard
-        case '4h': return 0.15;
+        case '1m': return 0.05; // Very loose for scalping
+        case '5m': return 0.08;
+        case '15m': return 0.1;
+        case '30m': return 0.12;
+        case '1h': return 0.15;  // Standard
+        case '4h': return 0.18;
         case '1d': return 0.2;  // Stricter for swing
         case '3d': return 0.25;
         case '1w': return 0.3;  // Strictest
-        default: return 0.1;
+        default: return 0.15;
       }
     };
     
