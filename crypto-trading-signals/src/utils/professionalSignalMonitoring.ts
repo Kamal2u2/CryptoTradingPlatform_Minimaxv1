@@ -7,7 +7,7 @@ export interface ProfessionalSignalEntry {
   symbol: string;
   timeframe: string;
   signal: -1 | 0 | 1;
-  signalText: 'SELL' | 'HOLD' | 'BUY';
+  signalText: 'SELL' | 'HOLD' | 'BUY' | 'BUY*' | 'SELL*';
   confidence: number;
   entryPrice: number;
   target: number;

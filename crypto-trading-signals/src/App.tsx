@@ -13,7 +13,6 @@ import {
 } from './utils/tradingCalculations';
 import { fetchRealCryptoData, checkBinanceConnection } from './utils/binanceApi';
 import {
-  calculateSignalConfidence,
   generateSignalId,
   saveSignalToHistory,
   shouldShowNotification,
@@ -47,6 +46,7 @@ import EnhancedSignalDisplay from './components/EnhancedSignalDisplay';
 import SignalHistoryComponent from './components/SignalHistoryComponent';
 import NotificationSettingsComponent from './components/NotificationSettingsComponent';
 import QuickTradePanel from './components/QuickTradePanel';
+import SignalFrequencyMonitor from './components/SignalFrequencyMonitor';
 
 const SUPPORTED_SYMBOLS = [
   { value: 'BTC/USDT', label: 'Bitcoin (BTC)', basePrice: 50000 },
@@ -99,8 +99,17 @@ function App() {
         
         setTradingData(data);
         
-        // Calculate all trading signals and indicators
-        const results = calculateCombinedStrategy(data.closings);
+        // Calculate all trading signals and indicators with timeframe optimization
+        const results = calculateCombinedStrategy(data.closings, selectedTimeframe);
+        
+        // Debug logging for signal generation
+        console.log(`🔍 Signal Debug for ${selectedSymbol} ${selectedTimeframe}:`);
+        console.log(`  Current Signal: ${results.currentSignal.signal} (${results.currentSignal.signalText})`);
+        console.log(`  Signal Strength: ${Math.abs(results.currentSignal.signal)}`);
+        console.log(`  Confidence: ${results.currentSignal.confidence}%`);
+        console.log(`  RSI: ${results.rsi[results.rsi.length - 1]?.toFixed(2)}`);
+        console.log(`  MACD: ${results.macd.macd[results.macd.macd.length - 1]?.toFixed(4)}`);
+        
         setTradingResults(results);
         
         // Update current price for signal monitoring
@@ -158,27 +167,57 @@ function App() {
     };
   }, [generateTradingData]);
 
-  // Handle signal notifications
+  // Enhanced signal notification handler with timeframe optimization
   const handleSignalNotifications = (results: CombinedResults, data: OHLCVData) => {
-    if (!results.currentSignal || results.currentSignal.signal === 0) return;
-
-    // Calculate enhanced confidence
-    const currentRSI = results.rsi[results.rsi.length - 1];
-    const currentMACD = results.macd.macd[results.macd.macd.length - 1];
-    const currentSignalLine = results.macd.signal[results.macd.signal.length - 1];
-    const currentHistogram = results.macd.histogram[results.macd.histogram.length - 1];
-    const signalStrength = Math.abs(currentMACD - currentSignalLine);
+    // Process signals with adaptive thresholds based on timeframe
+    const signalStrength = Math.abs(results.currentSignal.signal);
     
-    const confidence = calculateSignalConfidence(
-      currentRSI,
-      results.rsiSignals[results.rsiSignals.length - 1] || 0,
-      currentMACD,
-      currentSignalLine,
-      currentHistogram,
-      signalStrength
-    );
+    // Adaptive threshold: looser for short timeframes, stricter for long timeframes
+    const getThreshold = (tf: string) => {
+      switch (tf) {
+        case '1m': return 0.01; // Very loose for scalping
+        case '5m': return 0.02;
+        case '15m': return 0.05;
+        case '30m': return 0.08;
+        case '1h': return 0.1;  // Standard
+        case '4h': return 0.15;
+        case '1d': return 0.2;  // Stricter for swing
+        case '3d': return 0.25;
+        case '1w': return 0.3;  // Strictest
+        default: return 0.1;
+      }
+    };
+    
+    const threshold = getThreshold(data.timeframe);
+    const shouldProcessSignal = signalStrength >= threshold;
+    
+    console.log(`📈 Signal Processing Check:`);
+    console.log(`  Signal Strength: ${signalStrength} (threshold: ${threshold})`);
+    console.log(`  Should Process: ${shouldProcessSignal}`);
+    console.log(`  Timeframe: ${data.timeframe}`);
+    
+    if (!shouldProcessSignal) {
+      console.log(`  ❌ Signal too weak for ${data.timeframe}, skipping...`);
+      return;
+    }
 
-    const signalId = generateSignalId();
+    console.log(`  ✅ Processing signal: ${results.currentSignal.signalText} (${signalStrength})`);
+
+    // Use enhanced confidence calculation from results (already timeframe-optimized)
+    const confidence = results.currentSignal.confidence;
+
+    // Generate signal ID based on signal content, not just timestamp
+    const signalContent = `${data.symbol}_${data.timeframe}_${results.currentSignal.signal}_${Math.round(confidence)}_${Math.round(results.currentPrice)}`;
+    const signalId = btoa(signalContent).slice(0, 16); // Create consistent ID for same signals
+
+    // Only process if this is a genuinely new signal (different content)
+    if (lastSignalId === signalId) {
+      console.log(`  🔄 Same signal ID, skipping...`);
+      return;
+    }
+    
+    console.log(`  🆕 New signal detected! ID: ${signalId}`);
+    setLastSignalId(signalId);
 
     // Calculate timeframe-optimized trading levels
     const optimizedLevels = calculateTimeframeOptimizedLevels(
@@ -197,44 +236,47 @@ function App() {
       timestamp: Date.now(),
       symbol: data.symbol,
       timeframe: data.timeframe,
-      signal: results.currentSignal.signal,
-      signalText: results.currentSignal.signalText,
+      signal: results.currentSignal.signal >= 0.5 ? 1 : results.currentSignal.signal <= -0.5 ? -1 : 0,
+      signalText: getSignalText(results.currentSignal.signal),
       confidence: confidence,
       entryPrice: optimizedLevels.entryPrice,
       target: optimizedLevels.target,
       stopLoss: optimizedLevels.stopLoss,
-      riskRewardRatio: Math.min(3, Math.max(1.5, optimizedLevels.riskRewardRatio)) as 2 | 2.5 | 3, // Ensure valid type
+      riskRewardRatio: Math.min(3, Math.max(1.5, optimizedLevels.riskRewardRatio)) as 2 | 2.5 | 3,
       strategy: 'Combined' as const
     };
 
-    // Check if this is a new signal (different from last one)
-    if (lastSignalId !== signalId) {
-      setLastSignalId(signalId);
-      
-      // Save to history (but don't mark as taken yet)
-      saveSignalToHistory(signalEntry);
+    // Save to history (but don't mark as taken yet)
+    saveSignalToHistory(signalEntry);
+    console.log(`  💾 Signal saved to history: ${signalEntry.signalText} at $${signalEntry.entryPrice}`);
 
-      // Check if notifications should be shown
-      if (shouldShowNotification(signalEntry, notificationSettings)) {
-        const notification = formatSignalNotification(
-          data.symbol,
-          results.currentSignal.signalText,
-          confidence,
-          results.currentPrice
+    // Check if notifications should be shown (with adjusted thresholds for short timeframes)
+    const adjustedSettings = {
+      ...notificationSettings,
+      confidenceThreshold: data.timeframe === '1m' ? Math.max(35, notificationSettings.confidenceThreshold - 10) :
+                          data.timeframe === '5m' ? Math.max(40, notificationSettings.confidenceThreshold - 5) :
+                          notificationSettings.confidenceThreshold
+    };
+
+    if (shouldShowNotification(signalEntry, adjustedSettings)) {
+      const notification = formatSignalNotification(
+        data.symbol,
+        signalEntry.signalText,
+        confidence,
+        results.currentPrice
+      );
+
+      // Show browser notification
+      if (notificationSettings.browserNotifications) {
+        showBrowserNotification(notification.title, notification.message);
+      }
+
+      // Play audio alert
+      if (notificationSettings.soundEnabled) {
+        playSignalAlert(
+          signalEntry.signal === 1 ? 'buy' : 'sell',
+          signalStrength >= 0.8 // Play full alert for strong signals only
         );
-
-        // Show browser notification
-        if (notificationSettings.browserNotifications) {
-          showBrowserNotification(notification.title, notification.message);
-        }
-
-        // Play audio alert
-        if (notificationSettings.soundEnabled) {
-          playSignalAlert(
-            results.currentSignal.signal === 1 ? 'buy' : 'sell',
-            true
-          );
-        }
       }
     }
   };
@@ -394,6 +436,12 @@ function App() {
               onSignalUpdate={() => {/* Refresh signal history if needed */}}
             />
           )}
+
+          {/* Signal Frequency Monitor */}
+          <SignalFrequencyMonitor 
+            selectedSymbol={selectedSymbol}
+            selectedTimeframe={selectedTimeframe}
+          />
 
           {/* Comprehensive Strategy Dashboard */}
           {tradingData && dataSource === 'kraken' && (

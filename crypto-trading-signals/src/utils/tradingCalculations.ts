@@ -12,7 +12,7 @@ export interface OHLCVData {
 
 export interface TradingSignals {
   signal: -1 | 0 | 1;
-  signalText: 'SELL' | 'HOLD' | 'BUY';
+  signalText: 'SELL' | 'HOLD' | 'BUY' | 'BUY*' | 'SELL*';
   confidence: number;
 }
 
@@ -123,38 +123,71 @@ export function calculateSMA(prices: number[], period: number): number[] {
   return sma;
 }
 
-// Enhanced RSI Strategy with multiple signals
+// Timeframe-optimized RSI Strategy with adaptive thresholds
 export function calculateRSIStrategy(
   rsiValues: number[], 
-  oversold = 30, 
-  overbought = 70, 
+  timeframe: string = '1h',
   period = 3
 ): number[] {
+  // Dynamic RSI thresholds based on timeframe for optimal signal frequency
+  const getTimeframeThresholds = (tf: string) => {
+    switch (tf) {
+      case '1m': return { oversold: 25, overbought: 75 }; // Much looser for scalping
+      case '5m': return { oversold: 28, overbought: 72 };
+      case '15m': return { oversold: 30, overbought: 70 }; // Standard
+      case '30m': return { oversold: 30, overbought: 70 };
+      case '1h': return { oversold: 32, overbought: 68 };
+      case '4h': return { oversold: 35, overbought: 65 };
+      case '1d': return { oversold: 35, overbought: 65 };
+      case '3d': return { oversold: 37, overbought: 63 };
+      case '1w': return { oversold: 40, overbought: 60 }; // Strictest for long-term
+      default: return { oversold: 30, overbought: 70 };
+    }
+  };
+  
+  const { oversold, overbought } = getTimeframeThresholds(timeframe);
   const signals = [];
   
   for (let i = 0; i < rsiValues.length; i++) {
     const rsi = rsiValues[i];
     
-    // Check for consecutive signals to reduce noise
+    // Adaptive signal generation based on market conditions
     let signal = 0; // HOLD
     
+    // Strong oversold conditions
     if (rsi <= oversold) {
-      // Look for reversal pattern
       if (i >= period) {
         const recentRSI = rsiValues.slice(i - period, i);
-        const isReversing = recentRSI.every(val => val <= oversold) && rsi > recentRSI[recentRSI.length - 1];
-        signal = isReversing ? 1 : 0;
+        // More aggressive signal generation for shorter timeframes
+        const reversalThreshold = timeframe === '1m' ? 0.5 : 
+                                 timeframe === '5m' ? 1.0 : 1.5;
+        const isReversing = recentRSI.every(val => val <= oversold + 2) && 
+                           rsi > recentRSI[recentRSI.length - 1] - reversalThreshold;
+        signal = isReversing ? 1 : 0.5; // Allow weak signals for short timeframes
       } else {
         signal = 1; // BUY signal for oversold
       }
-    } else if (rsi >= overbought) {
-      // Look for reversal pattern
+    } 
+    // Strong overbought conditions
+    else if (rsi >= overbought) {
       if (i >= period) {
         const recentRSI = rsiValues.slice(i - period, i);
-        const isReversing = recentRSI.every(val => val >= overbought) && rsi < recentRSI[recentRSI.length - 1];
-        signal = isReversing ? -1 : 0;
+        const reversalThreshold = timeframe === '1m' ? 0.5 : 
+                                 timeframe === '5m' ? 1.0 : 1.5;
+        const isReversing = recentRSI.every(val => val >= overbought - 2) && 
+                           rsi < recentRSI[recentRSI.length - 1] + reversalThreshold;
+        signal = isReversing ? -1 : -0.5; // Allow weak signals for short timeframes
       } else {
         signal = -1; // SELL signal for overbought
+      }
+    }
+    // Additional signal generation for trending conditions
+    else {
+      // Strong momentum signals even without extreme RSI
+      if (timeframe === '1m' && (rsi <= 35 || rsi >= 65)) {
+        signal = rsi <= 35 ? 0.5 : -0.5;
+      } else if (timeframe === '5m' && (rsi <= 32 || rsi >= 68)) {
+        signal = rsi <= 32 ? 0.5 : -0.5;
       }
     }
     
@@ -164,9 +197,10 @@ export function calculateRSIStrategy(
   return signals;
 }
 
-// MACD Strategy
+// Enhanced MACD Strategy with timeframe optimization
 export function calculateMACDStrategy(
   macdData: { macd: number[]; signal: number[]; histogram: number[] }, 
+  timeframe: string = '1h',
   fastPeriod = 12, 
   slowPeriod = 26, 
   signalPeriod = 9
@@ -174,23 +208,46 @@ export function calculateMACDStrategy(
   const { macd, signal, histogram } = macdData;
   const signals = [];
   
+  // Adaptive sensitivity based on timeframe
+  const getSensitivityMultiplier = (tf: string) => {
+    switch (tf) {
+      case '1m': return 0.3; // Very sensitive for scalping
+      case '5m': return 0.5;
+      case '15m': return 0.7;
+      case '30m': return 0.8;
+      case '1h': return 1.0; // Standard
+      case '4h': return 1.2;
+      case '1d': return 1.5;
+      case '3d': return 1.8;
+      case '1w': return 2.0; // Least sensitive
+      default: return 1.0;
+    }
+  };
+  
+  const sensitivity = getSensitivityMultiplier(timeframe);
+  
   for (let i = 1; i < macd.length; i++) {
     let signal_val = 0; // HOLD
     
-    // MACD line crossing above signal line
-    if (macd[i] > signal[i] && macd[i - 1] <= signal[i - 1]) {
+    // MACD line crossing above signal line (with sensitivity adjustment)
+    const crossThreshold = sensitivity * 0.5;
+    if (macd[i] > signal[i] + crossThreshold && macd[i - 1] <= signal[i - 1] + crossThreshold) {
       signal_val = 1; // BUY
     }
     // MACD line crossing below signal line
-    else if (macd[i] < signal[i] && macd[i - 1] >= signal[i - 1]) {
+    else if (macd[i] < signal[i] - crossThreshold && macd[i - 1] >= signal[i - 1] - crossThreshold) {
       signal_val = -1; // SELL
     }
-    // Additional filter: histogram momentum
-    else if (histogram[i] > 0 && histogram[i - 1] < 0) {
-      signal_val = 1; // BUY on histogram crossover
+    // Histogram momentum crossover (more sensitive for short timeframes)
+    else if (histogram[i] > 0 && histogram[i - 1] <= 0) {
+      signal_val = timeframe === '1m' || timeframe === '5m' ? 0.7 : 0.5; // BUY on histogram crossover
     }
-    else if (histogram[i] < 0 && histogram[i - 1] > 0) {
-      signal_val = -1; // SELL on histogram crossover
+    else if (histogram[i] < 0 && histogram[i - 1] >= 0) {
+      signal_val = timeframe === '1m' || timeframe === '5m' ? -0.7 : -0.5; // SELL on histogram crossover
+    }
+    // Strong trend continuation signals
+    else if (Math.abs(histogram[i]) > sensitivity * 10) {
+      signal_val = histogram[i] > 0 ? 0.3 : -0.3; // Weak trend signals
     }
     
     signals.push(signal_val);
@@ -202,9 +259,10 @@ export function calculateMACDStrategy(
   return signals;
 }
 
-// Combined Strategy (RSI + MACD)
+// Enhanced Combined Strategy with Timeframe Optimization
 export function calculateCombinedStrategy(
   prices: number[], 
+  timeframe: string = '1h',
   rsiPeriod = 14, 
   macdFast = 12, 
   macdSlow = 26, 
@@ -212,25 +270,51 @@ export function calculateCombinedStrategy(
 ): CombinedResults {
   const rsiValues = calculateRSI(prices, rsiPeriod);
   const macdData = calculateMACD(prices, macdFast, macdSlow, macdSignal);
-  const rsiSignals = calculateRSIStrategy(rsiValues);
-  const macdSignals = calculateMACDStrategy(macdData, macdFast, macdSlow, macdSignal);
+  const rsiSignals = calculateRSIStrategy(rsiValues, timeframe);
+  const macdSignals = calculateMACDStrategy(macdData, timeframe, macdFast, macdSlow, macdSignal);
   
   const combinedSignals = [];
+  
+  // Timeframe-specific signal thresholds for optimal frequency
+  const getSignalThresholds = (tf: string) => {
+    switch (tf) {
+      case '1m': return { strong: 0.8, weak: 0.3 };   // Very liberal for scalping
+      case '5m': return { strong: 1.0, weak: 0.5 };
+      case '15m': return { strong: 1.2, weak: 0.6 };
+      case '30m': return { strong: 1.3, weak: 0.7 };
+      case '1h': return { strong: 1.5, weak: 0.8 };   // Standard thresholds
+      case '4h': return { strong: 1.8, weak: 1.0 };
+      case '1d': return { strong: 2.0, weak: 1.2 };
+      case '3d': return { strong: 2.2, weak: 1.4 };
+      case '1w': return { strong: 2.5, weak: 1.5 };   // Strictest for swing trading
+      default: return { strong: 1.5, weak: 0.8 };
+    }
+  };
+  
+  const { strong, weak } = getSignalThresholds(timeframe);
   
   for (let i = 0; i < prices.length; i++) {
     const rsiSignal = rsiSignals[i] || 0;
     const macdSignal = macdSignals[i] || 0;
     
-    // Combine signals (weighted average approach)
+    // Combine signals with timeframe-weighted approach
     const totalSignal = rsiSignal + macdSignal;
     
     let finalSignal = 0; // HOLD
-    if (totalSignal >= 1.5) {
-      finalSignal = 1; // Strong BUY
-    } else if (totalSignal <= -1.5) {
-      finalSignal = -1; // Strong SELL
-    } else if (rsiSignal !== 0 || macdSignal !== 0) {
-      finalSignal = totalSignal > 0 ? 1 : -1; // Weak signal
+    
+    // Strong signals (both indicators agree)
+    if (Math.abs(totalSignal) >= strong) {
+      finalSignal = totalSignal > 0 ? 1 : -1;
+    }
+    // Moderate signals (one strong indicator)
+    else if (Math.abs(totalSignal) >= weak) {
+      finalSignal = totalSignal > 0 ? 0.8 : -0.8;
+    }
+    // Weak signals (early indicators for short timeframes)
+    else if (timeframe === '1m' || timeframe === '5m') {
+      if (Math.abs(totalSignal) >= 0.2) {
+        finalSignal = totalSignal > 0 ? 0.5 : -0.5;
+      }
     }
     
     combinedSignals.push(finalSignal);
@@ -243,11 +327,13 @@ export function calculateCombinedStrategy(
   const priceChangePercent = ((priceChange / previousPrice) * 100);
   
   const latestCombinedSignal = combinedSignals[combinedSignals.length - 1];
-  const signalText: 'SELL' | 'HOLD' | 'BUY' = 
-    latestCombinedSignal === 1 ? 'BUY' : 
-    latestCombinedSignal === -1 ? 'SELL' : 'HOLD';
+  const signalText: 'SELL' | 'HOLD' | 'BUY' | 'BUY*' | 'SELL*' = 
+    latestCombinedSignal >= 0.5 ? 'BUY' : 
+    latestCombinedSignal <= -0.5 ? 'SELL' :
+    latestCombinedSignal > 0.1 ? 'BUY*' :
+    latestCombinedSignal < -0.1 ? 'SELL*' : 'HOLD';
   
-  // Calculate confidence based on current signal strength and indicator agreement
+  // Calculate enhanced confidence based on signal strength and timeframe
   const currentRSI = rsiValues[rsiValues.length - 1];
   const currentMACD = macdData.macd[macdData.macd.length - 1];
   const currentSignalLine = macdData.signal[macdData.signal.length - 1];
@@ -257,26 +343,44 @@ export function calculateCombinedStrategy(
   
   let confidence = 50; // Base confidence
   
-  if (latestCombinedSignal !== 0) {
-    // Signal strength based on indicator agreement
+  if (Math.abs(latestCombinedSignal) > 0.1) { // Non-zero signal
+    // Signal strength based on indicator agreement and timeframe
     const signalAlignment = Math.abs(currentRSISignal + currentMACDSignal);
     const momentumStrength = Math.abs(currentMACD - currentSignalLine);
     
-    // Base confidence calculation
-    confidence = Math.min(95, 50 + signalAlignment * 15 + momentumStrength * 2);
+    // Timeframe-adjusted confidence calculation
+    const timeframeMultiplier = timeframe === '1m' ? 1.2 : 
+                               timeframe === '5m' ? 1.1 : 
+                               timeframe === '15m' ? 1.0 : 0.9;
     
-    // Boost confidence for strong signals
-    if (latestCombinedSignal === 1) { // BUY
-      if (currentRSI <= 30 || (currentMACD > currentSignalLine && currentHistogram > 0)) {
+    // Base confidence with timeframe adjustment
+    confidence = Math.min(95, 50 + signalAlignment * 15 * timeframeMultiplier + momentumStrength * 2);
+    
+    // Adjust confidence based on signal strength
+    const signalStrength = Math.abs(latestCombinedSignal);
+    if (signalStrength >= 0.8) {
+      confidence = Math.min(95, confidence + 15); // Strong signals get confidence boost
+    } else if (signalStrength >= 0.5) {
+      confidence = Math.min(95, confidence + 8);  // Moderate signals get smaller boost
+    } else {
+      confidence = Math.max(40, confidence - 5);  // Weak signals get slight reduction
+    }
+    
+    // Boost confidence for extreme RSI conditions (timeframe-adjusted)
+    const rsiThresholds = getTimeframeThresholds(timeframe);
+    if (latestCombinedSignal > 0) { // BUY
+      if (currentRSI <= rsiThresholds.oversold || 
+          (currentMACD > currentSignalLine && currentHistogram > 0)) {
         confidence = Math.min(95, confidence + 10);
       }
-    } else if (latestCombinedSignal === -1) { // SELL
-      if (currentRSI >= 70 || (currentMACD < currentSignalLine && currentHistogram < 0)) {
+    } else if (latestCombinedSignal < 0) { // SELL
+      if (currentRSI >= rsiThresholds.overbought || 
+          (currentMACD < currentSignalLine && currentHistogram < 0)) {
         confidence = Math.min(95, confidence + 10);
       }
     }
     
-    // Reduce confidence for weak signals
+    // Reduce confidence for weak momentum
     if (Math.abs(momentumStrength) < 0.001) {
       confidence = Math.max(35, confidence - 15);
     }
@@ -284,6 +388,22 @@ export function calculateCombinedStrategy(
   
   // Ensure confidence is within bounds
   confidence = Math.max(25, Math.min(95, confidence));
+  
+  // Helper function for timeframe thresholds
+  function getTimeframeThresholds(tf: string) {
+    switch (tf) {
+      case '1m': return { oversold: 25, overbought: 75 };
+      case '5m': return { oversold: 28, overbought: 72 };
+      case '15m': return { oversold: 30, overbought: 70 };
+      case '30m': return { oversold: 30, overbought: 70 };
+      case '1h': return { oversold: 32, overbought: 68 };
+      case '4h': return { oversold: 35, overbought: 65 };
+      case '1d': return { oversold: 35, overbought: 65 };
+      case '3d': return { oversold: 37, overbought: 63 };
+      case '1w': return { oversold: 40, overbought: 60 };
+      default: return { oversold: 30, overbought: 70 };
+    }
+  }
   
   return {
     rsi: rsiValues,
@@ -323,10 +443,12 @@ export function getSignalBgColor(signal: number): string {
   return 'bg-yellow-400/20'; // HOLD
 }
 
-// Get signal text
-export function getSignalText(signal: number): 'BUY' | 'SELL' | 'HOLD' {
-  if (signal === 1) return 'BUY';
-  if (signal === -1) return 'SELL';
+// Enhanced signal text with strength indication
+export function getSignalText(signal: number): 'BUY' | 'SELL' | 'HOLD' | 'BUY*' | 'SELL*' {
+  if (signal >= 0.5) return 'BUY';
+  if (signal <= -0.5) return 'SELL';
+  if (signal > 0.1) return 'BUY*'; // Weak buy signal
+  if (signal < -0.1) return 'SELL*'; // Weak sell signal
   return 'HOLD';
 }
 
