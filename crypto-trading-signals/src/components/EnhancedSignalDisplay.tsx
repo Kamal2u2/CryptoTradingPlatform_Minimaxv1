@@ -15,7 +15,6 @@ import {
   getPositionSizeOptions,
   type RiskRewardRatio,
   type PositionSize,
-  calculateSignalConfidence,
   generateSignalId,
   getNotificationSettings
 } from '../utils/tradingEnhancements';
@@ -63,20 +62,8 @@ const EnhancedSignalDisplay: React.FC<EnhancedSignalDisplayProps> = ({
   // Calculate enhanced trading levels with error handling
   useEffect(() => {
     try {
-      const currentRSI = rsi[rsi.length - 1];
-      const currentMACD = macd.macd[macd.macd.length - 1];
-      const currentSignalLine = macd.signal[macd.signal.length - 1];
-      const currentHistogram = macd.histogram[macd.histogram.length - 1];
-      const signalStrength = Math.abs(currentMACD - currentSignalLine);
-      
-      const confidence = calculateSignalConfidence(
-        currentRSI,
-        rsiSignals[rsiSignals.length - 1] || 0,
-        currentMACD,
-        currentSignalLine,
-        currentHistogram,
-        signalStrength
-      );
+      // Use the comprehensive confidence calculation from the main signal system
+      const confidence = results.currentSignal.confidence;
 
       // Use real trading data for ATR calculation with multiple fallbacks
       let atrCalculationData = null;
