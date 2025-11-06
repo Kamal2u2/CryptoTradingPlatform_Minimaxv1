@@ -80,6 +80,69 @@ function App() {
   
   // Phase 1 Enhancement State
   const [notificationSettings, setNotificationSettings] = useState(getNotificationSettings());
+  
+  // Initialize notification system early
+  useEffect(() => {
+    const initializeNotifications = async () => {
+      try {
+        console.log('🔔 Initializing notification system...');
+        
+        // Request browser notification permission immediately
+        const permission = await requestNotificationPermission();
+        console.log('🔔 Browser notification permission result:', permission);
+        
+        if (permission === 'granted') {
+          console.log('✅ Browser notifications granted, enabling audio system...');
+          // Initialize audio context
+          await import('./utils/notificationSystem').then(({ testAudioAlerts }) => {
+            console.log('🔊 Audio system ready for signals');
+          });
+        } else if (permission === 'denied') {
+          console.log('❌ Browser notifications denied by user');
+        } else {
+          console.log('⏳ Browser notifications not granted yet, user may need to allow manually');
+        }
+        
+        // Show current settings
+        console.log('📋 Current notification settings:', notificationSettings);
+      } catch (error) {
+        console.warn('❌ Failed to initialize notifications:', error);
+      }
+    };
+    
+    initializeNotifications();
+  }, []);
+
+  // Add user interaction handler to enable audio context
+  const handleUserInteraction = async () => {
+    console.log('👆 User interaction detected, enabling audio...');
+    
+    // Initialize audio context
+    try {
+      const { playSignalAlert, requestNotificationPermission } = await import('./utils/notificationSystem');
+      
+      // Request notification permission on user interaction
+      const permission = await requestNotificationPermission();
+      console.log('🔔 Notification permission after user interaction:', permission);
+      
+      // Test audio to initialize context
+      await playSignalAlert('buy', false); // Silent test to initialize
+      
+      console.log('✅ Audio system initialized after user interaction');
+    } catch (error) {
+      console.warn('❌ Failed to initialize audio after user interaction:', error);
+    }
+    
+    // This will be called when user clicks anywhere
+    document.removeEventListener('click', handleUserInteraction);
+  };
+
+  useEffect(() => {
+    document.addEventListener('click', handleUserInteraction);
+    return () => {
+      document.removeEventListener('click', handleUserInteraction);
+    };
+  }, []);
   const [showNotificationSettings, setShowNotificationSettings] = useState(false);
   const [lastSignalId, setLastSignalId] = useState<string | null>(null);
 
@@ -268,6 +331,13 @@ function App() {
     };
 
     if (shouldShowNotification(signalEntry, adjustedSettings)) {
+      console.log('🔔 SIGNAL NOTIFICATION TRIGGERED:', {
+        signal: signalEntry.signalText,
+        confidence,
+        symbol: data.symbol,
+        settings: notificationSettings
+      });
+      
       const notification = formatSignalNotification(
         data.symbol,
         signalEntry.signalText,
@@ -277,16 +347,24 @@ function App() {
 
       // Show browser notification
       if (notificationSettings.browserNotifications) {
+        console.log('📱 Showing browser notification...');
         showBrowserNotification(notification.title, notification.message);
+      } else {
+        console.log('❌ Browser notifications disabled in settings');
       }
 
       // Play audio alert
       if (notificationSettings.soundEnabled) {
+        console.log('🔊 Playing audio alert...');
         playSignalAlert(
           signalEntry.signal === 1 ? 'buy' : 'sell',
-          signalStrength >= 0.8 // Play full alert for strong signals only
+          true // Always enable audio for signals
         );
+      } else {
+        console.log('❌ Audio alerts disabled in settings');
       }
+    } else {
+      console.log('❌ Signal notification not shown (confidence threshold or other filter)');
     }
   };
 

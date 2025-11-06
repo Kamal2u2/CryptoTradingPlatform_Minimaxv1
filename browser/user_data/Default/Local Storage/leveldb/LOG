@@ -1,5 +1,3 @@
-2025/11/06-18:41:52.155 a1d Reusing MANIFEST /workspace/browser/user_data/Default/Local Storage/leveldb/MANIFEST-000001
-2025/11/06-18:41:52.167 a1d Recovering log #11
-2025/11/06-18:41:52.172 a1d Level-0 table #14: started
-2025/11/06-18:41:52.183 a1d Level-0 table #14: 16443 bytes OK
-2025/11/06-18:41:52.195 a1d Delete type=0 #11
+2025/11/06-21:49:03.791 a93 Reusing MANIFEST /workspace/browser/user_data/Default/Local Storage/leveldb/MANIFEST-000001
+2025/11/06-21:49:03.798 a93 Recovering log #15
+2025/11/06-21:49:03.803 a93 Reusing old log /workspace/browser/user_data/Default/Local Storage/leveldb/000015.log 

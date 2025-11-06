@@ -3,7 +3,8 @@ import { Bell, Volume2, VolumeX, Monitor, Settings, TestTube } from 'lucide-reac
 import {
   requestNotificationPermission,
   testAudioAlerts,
-  playSignalAlert
+  playSignalAlert,
+  testNotificationSystem
 } from '../utils/notificationSystem';
 import {
   getNotificationSettings,
@@ -73,6 +74,17 @@ const NotificationSettingsComponent: React.FC<NotificationSettingsComponentProps
       console.error('Sell signal test failed:', error);
     } finally {
       setTimeout(() => setTesting(false), 1000);
+    }
+  };
+
+  const handleTestFullNotification = async () => {
+    setTesting(true);
+    try {
+      testNotificationSystem();
+    } catch (error) {
+      console.error('Full notification test failed:', error);
+    } finally {
+      setTimeout(() => setTesting(false), 2000);
     }
   };
 
@@ -242,7 +254,7 @@ const NotificationSettingsComponent: React.FC<NotificationSettingsComponentProps
                   Test your notification settings before going live
                 </div>
                 
-                <div className="grid grid-cols-3 gap-3">
+                <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
                   <button
                     onClick={handleTestAudio}
                     disabled={testing}
@@ -272,6 +284,15 @@ const NotificationSettingsComponent: React.FC<NotificationSettingsComponentProps
                   >
                     <Volume2 className="w-4 h-4" />
                     <span>Test SELL</span>
+                  </button>
+                  
+                  <button
+                    onClick={handleTestFullNotification}
+                    disabled={testing}
+                    className="flex items-center justify-center space-x-2 bg-purple-600 hover:bg-purple-700 disabled:bg-gray-600 text-white px-4 py-2 rounded transition-colors"
+                  >
+                    <Bell className="w-4 h-4" />
+                    <span>Test Full</span>
                   </button>
                 </div>
 

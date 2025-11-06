@@ -36,11 +36,24 @@ export function showBrowserNotification(
   message: string,
   icon?: string
 ): void {
-  if (!('Notification' in window) || Notification.permission !== 'granted') {
+  if (!('Notification' in window)) {
+    console.warn('Browser notifications not supported');
+    return;
+  }
+
+  if (Notification.permission === 'denied') {
+    console.warn('Browser notifications denied by user');
+    return;
+  }
+
+  if (Notification.permission === 'default') {
+    console.warn('Browser notifications not requested yet');
     return;
   }
 
   try {
+    console.log('🔔 Showing browser notification:', { title, message });
+    
     const notification = new Notification(title, {
       body: message,
       icon: icon || '/favicon.ico',
@@ -60,6 +73,8 @@ export function showBrowserNotification(
       window.focus();
       notification.close();
     };
+
+    console.log('✅ Browser notification displayed successfully');
   } catch (error) {
     console.warn('Failed to show browser notification:', error);
   }
@@ -76,11 +91,23 @@ class AudioAlertSystem {
 
   private async initializeAudioContext(): Promise<void> {
     try {
+      console.log('🔊 Initializing AudioContext for signal alerts...');
       // @ts-ignore - AudioContext may not be in all TypeScript contexts
       this.audioContext = new (window.AudioContext || window.webkitAudioContext)();
       this.isInitialized = true;
+      
+      // Resume context if suspended (required by some browsers)
+      if (this.audioContext.state === 'suspended') {
+        console.log('🔄 Resuming suspended AudioContext...');
+        await this.audioContext.resume();
+      }
+      
+      console.log('✅ AudioContext initialized and ready for alerts', {
+        state: this.audioContext.state,
+        sampleRate: this.audioContext.sampleRate
+      });
     } catch (error) {
-      console.warn('Failed to initialize AudioContext:', error);
+      console.warn('❌ Failed to initialize AudioContext:', error);
       this.audioContext = null;
     }
   }
@@ -143,6 +170,13 @@ class AudioAlertSystem {
     setTimeout(() => this.playSellAlert(), 500);
     setTimeout(() => this.playHoldAlert(), 1000);
   }
+
+  // Public method to initialize audio context
+  async initializeAudioForSignals(): Promise<void> {
+    if (!this.isInitialized) {
+      await this.initializeAudioContext();
+    }
+  }
 }
 
 // Create singleton instance
@@ -156,6 +190,12 @@ export async function playSignalAlert(
   if (!soundEnabled) return;
 
   try {
+    // Ensure audio context is ready
+    if (!audioAlertSystem['isInitialized']) {
+      console.log('🔊 Initializing audio context for signal alert...');
+      await audioAlertSystem.initializeAudioForSignals();
+    }
+    
     switch (signal) {
       case 'buy':
         await audioAlertSystem.playBuyAlert();
@@ -167,6 +207,8 @@ export async function playSignalAlert(
         await audioAlertSystem.playHoldAlert();
         break;
     }
+    
+    console.log(`🔊 Audio alert played: ${signal.toUpperCase()}`);
   } catch (error) {
     console.warn('Failed to play signal alert:', error);
   }
@@ -232,6 +274,22 @@ export function getSignalPriority(signal: any): 'high' | 'medium' | 'low' {
   if (confidence >= 80) return 'high';
   if (confidence >= 60) return 'medium';
   return 'low';
+}
+
+// Test function to manually trigger a notification for testing
+export function testNotificationSystem(): void {
+  console.log('🧪 Testing notification system...');
+  
+  const testSignal = {
+    title: '🧪 TEST Signal - BTC/USDT',
+    message: 'This is a test notification to verify the system is working',
+    signalType: 'buy' as const
+  };
+  
+  showBrowserNotification(testSignal.title, testSignal.message);
+  playSignalAlert(testSignal.signalType, true);
+  
+  console.log('✅ Test notification and audio alert triggered');
 }
 
 // Format signal notification message
