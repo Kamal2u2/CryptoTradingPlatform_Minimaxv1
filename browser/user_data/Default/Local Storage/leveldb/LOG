@@ -1,2 +1,6 @@
-2025/11/05-18:16:14.286 43e Creating DB /workspace/browser/user_data/Default/Local Storage/leveldb since it was missing.
-2025/11/05-18:16:14.339 43e Reusing MANIFEST /workspace/browser/user_data/Default/Local Storage/leveldb/MANIFEST-000001
+2025/11/06-02:44:44.062 4df Reusing MANIFEST /workspace/browser/user_data/Default/Local Storage/leveldb/MANIFEST-000001
+2025/11/06-02:44:44.073 4df Recovering log #3
+2025/11/06-02:44:44.079 4df Reusing old log /workspace/browser/user_data/Default/Local Storage/leveldb/000003.log 
+2025/11/06-03:21:50.170 4e1 Level-0 table #5: started
+2025/11/06-03:21:50.179 4e1 Level-0 table #5: 16156 bytes OK
+2025/11/06-03:21:50.190 4e1 Delete type=0 #3
