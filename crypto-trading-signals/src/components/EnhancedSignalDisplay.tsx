@@ -105,17 +105,28 @@ const EnhancedSignalDisplay: React.FC<EnhancedSignalDisplayProps> = ({
         confidence // Pass the calculated confidence
       );
 
+      // Calculate actual R:R based on entry, target, and stop prices
+      const actualRiskAmount = Math.abs(currentPrice - levels.stopLoss);
+      const actualRewardAmount = Math.abs(levels.target - currentPrice);
+      const actualRiskRewardRatio = actualRewardAmount / actualRiskAmount;
+
+      // Clamp the actual R:R to valid range
+      const clampedActualRR = Math.max(1.5, Math.min(3.0, actualRiskRewardRatio));
+
       setTradingLevels({
-        entryPrice: levels.entryPrice,
+        entryPrice: currentPrice,
         stopLoss: levels.stopLoss,
         target: levels.target,
-        riskRewardRatio: Math.min(3, Math.max(1.5, levels.riskRewardRatio)) as 2 | 2.5 | 3,
+        riskRewardRatio: clampedActualRR as 2 | 2.5 | 3, // Use actual calculated R:R
         positionSize: positionSize,
         atr: levels.atr,
-        riskAmount: Math.abs(currentPrice - levels.stopLoss),
-        rewardAmount: Math.abs(levels.target - currentPrice),
+        riskAmount: actualRiskAmount,
+        rewardAmount: actualRewardAmount,
         confidence: confidence,
-        id: generateSignalId()
+        id: generateSignalId(),
+        // Add current P&L calculation for active signals
+        currentPL: calculateCurrentProfitLoss(currentPrice, currentPrice, currentSignal.signal),
+        actualRiskRewardRatio: clampedActualRR // Store actual R:R for display
       });
     } catch (error) {
       console.error('Error calculating trading levels:', error);
@@ -130,10 +141,22 @@ const EnhancedSignalDisplay: React.FC<EnhancedSignalDisplayProps> = ({
         riskAmount: currentPrice * 0.05,
         rewardAmount: currentPrice * 0.05,
         confidence: 50,
-        id: generateSignalId()
+        id: generateSignalId(),
+        currentPL: 0,
+        actualRiskRewardRatio: 1
       });
     }
   }, [currentPrice, rsi, macd, rsiSignals, macdSignals, riskRewardRatio, positionSize, tradingData, timeframe]);
+
+  // Calculate current P&L for active signals
+  const calculateCurrentProfitLoss = (entryPrice: number, currentPrice: number, signal: number): number => {
+    if (signal === 1) { // BUY signal
+      return currentPrice - entryPrice; // Positive = profit, negative = loss
+    } else if (signal === -1) { // SELL signal
+      return entryPrice - currentPrice; // Positive = profit, negative = loss
+    }
+    return 0; // HOLD signal
+  };
 
   // Initialize notification system
   useEffect(() => {
@@ -318,7 +341,10 @@ const EnhancedSignalDisplay: React.FC<EnhancedSignalDisplayProps> = ({
               <div className="mt-4 text-center">
                 <div className="text-sm text-gray-400 mb-1">Risk-Reward Ratio</div>
                 <div className="text-xl font-bold text-blue-400">
-                  1:{riskRewardRatio}
+                  1:{(tradingLevels.actualRiskRewardRatio || tradingLevels.riskRewardRatio).toFixed(1)}
+                </div>
+                <div className="text-xs text-gray-500 mt-1">
+                  (Target: 1:{riskRewardRatio})
                 </div>
               </div>
             </div>
@@ -413,6 +439,18 @@ const EnhancedSignalDisplay: React.FC<EnhancedSignalDisplayProps> = ({
                   <span className="text-gray-400">Reward Amount:</span>
                   <span className="text-green-400 font-mono">
                     {formatPrice(tradingLevels.rewardAmount)}
+                  </span>
+                </div>
+                {/* Current P&L for active signals */}
+                <div className="flex justify-between">
+                  <span className="text-gray-400">Current P&L:</span>
+                  <span className={`font-bold ${
+                    (tradingLevels.currentPL || 0) >= 0 ? 'text-green-400' : 'text-red-400'
+                  }`}>
+                    {tradingLevels.currentPL !== undefined ? 
+                      `${(tradingLevels.currentPL >= 0 ? '+' : '')}${formatPrice(tradingLevels.currentPL)}` : 
+                      '--'
+                    }
                   </span>
                 </div>
                 <div className="flex justify-between pt-2 border-t border-gray-600">

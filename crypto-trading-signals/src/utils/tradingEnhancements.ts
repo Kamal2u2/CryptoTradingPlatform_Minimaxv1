@@ -33,6 +33,8 @@ export interface TradingLevels {
   atr: number;
   riskAmount: number;
   rewardAmount: number;
+  currentPL?: number; // Current profit/loss for active signals
+  actualRiskRewardRatio?: number; // Actual calculated R:R based on prices
 }
 
 // Signal History Interface

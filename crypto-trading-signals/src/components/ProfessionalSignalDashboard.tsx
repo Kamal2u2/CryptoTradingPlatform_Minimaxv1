@@ -499,6 +499,23 @@ const ProfessionalSignalDashboard: React.FC<ProfessionalSignalDashboardProps> = 
                       }`}>
                         {formatPrice(signal.profitLoss)}
                       </div>
+                    ) : signal.status === 'active' && signal.currentPrice ? (
+                      <div className={`font-bold font-mono text-sm ${
+                        // Calculate current P&L for active signals
+                        (() => {
+                          const currentPL = signal.signal === 1 ? 
+                            signal.currentPrice - signal.entryPrice : 
+                            signal.entryPrice - signal.currentPrice;
+                          return currentPL >= 0 ? 'text-green-400' : 'text-red-400';
+                        })()
+                      }`}>
+                        {(() => {
+                          const currentPL = signal.signal === 1 ? 
+                            signal.currentPrice - signal.entryPrice : 
+                            signal.entryPrice - signal.currentPrice;
+                          return formatPrice(currentPL);
+                        })()}
+                      </div>
                     ) : (
                       <div className="text-sm text-gray-500">--</div>
                     )}
