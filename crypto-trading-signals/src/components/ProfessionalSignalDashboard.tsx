@@ -21,6 +21,9 @@ const ProfessionalSignalDashboard: React.FC<ProfessionalSignalDashboardProps> = 
     // Load initial data
     updateSignals();
     updateStats();
+    
+    // Validate and fix any saved signals with incorrect target/stop placements
+    validateAndFixSavedSignals();
 
     // Set up periodic updates (professional monitoring)
     const interval = setInterval(() => {
@@ -30,6 +33,48 @@ const ProfessionalSignalDashboard: React.FC<ProfessionalSignalDashboardProps> = 
 
     return () => clearInterval(interval);
   }, []);
+
+  // Validate and fix saved signals with incorrect target/stop placements
+  const validateAndFixSavedSignals = () => {
+    const allSignals = professionalSignalManager.getAllSignals();
+    let fixedCount = 0;
+    
+    allSignals.forEach(signal => {
+      let needsFix = false;
+      let correctedTarget = signal.target;
+      let correctedStop = signal.stopLoss;
+      
+      // Check BUY signals: Target should be above entry, Stop should be below
+      if (signal.signal === 1) {
+        if (signal.target <= signal.entryPrice || signal.stopLoss >= signal.entryPrice) {
+          needsFix = true;
+          const riskAmount = Math.abs(signal.entryPrice * 0.02); // 2% default risk
+          correctedStop = signal.entryPrice - riskAmount;
+          correctedTarget = signal.entryPrice + (riskAmount * signal.riskRewardRatio);
+        }
+      }
+      // Check SELL signals: Target should be below entry, Stop should be above
+      else if (signal.signal === -1) {
+        if (signal.target >= signal.entryPrice || signal.stopLoss <= signal.entryPrice) {
+          needsFix = true;
+          const riskAmount = Math.abs(signal.entryPrice * 0.02); // 2% default risk
+          correctedStop = signal.entryPrice + riskAmount;
+          correctedTarget = signal.entryPrice - (riskAmount * signal.riskRewardRatio);
+        }
+      }
+      
+      // Apply fixes if needed
+      if (needsFix) {
+        professionalSignalManager.updateSignalLevels(signal.id, correctedTarget, correctedStop);
+        fixedCount++;
+        console.log(`🔧 Fixed signal ${signal.id}: ${signal.signalText} - Target/Stop corrected`);
+      }
+    });
+    
+    if (fixedCount > 0) {
+      console.log(`✅ Fixed ${fixedCount} signals with incorrect target/stop placements`);
+    }
+  };
 
   const updateSignals = () => {
     const allSignals = professionalSignalManager.getAllSignals();

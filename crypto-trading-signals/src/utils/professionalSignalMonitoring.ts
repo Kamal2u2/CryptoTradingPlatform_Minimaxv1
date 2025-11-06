@@ -461,6 +461,33 @@ export class ProfessionalSignalManager {
     }
   }
 
+  // Update signal levels (for fixing incorrect target/stop placements)
+  updateSignalLevels(signalId: string, target: number, stopLoss: number): void {
+    const signal = this.signals.get(signalId);
+    if (signal) {
+      signal.target = target;
+      signal.stopLoss = stopLoss;
+      
+      // Update stored signal in localStorage as well
+      this.updateSignalInHistory(signalId, { target, stopLoss });
+      
+      console.log(`🔧 Updated signal ${signalId} levels: Target ${target}, Stop ${stopLoss}`);
+    }
+  }
+
+  // Update signal in localStorage history
+  private updateSignalInHistory(signalId: string, updates: Partial<ProfessionalSignalEntry>): void {
+    try {
+      const existingHistory = JSON.parse(localStorage.getItem('professional_signal_history') || '[]');
+      const updatedHistory = existingHistory.map((signal: ProfessionalSignalEntry) => 
+        signal.id === signalId ? { ...signal, ...updates } : signal
+      );
+      localStorage.setItem('professional_signal_history', JSON.stringify(updatedHistory));
+    } catch (error) {
+      console.warn('Failed to update signal in history:', error);
+    }
+  }
+
   // Clear all signals
   clearAllSignals(): void {
     // Clear in-memory signals
