@@ -244,7 +244,7 @@ function App() {
       timestamp: Date.now(),
       symbol: data.symbol,
       timeframe: data.timeframe,
-      signal: results.currentSignal.signal >= 0.5 ? 1 : results.currentSignal.signal <= -0.5 ? -1 : 0,
+      signal: results.currentSignal.signal >= 0.5 ? 1 : results.currentSignal.signal <= -0.5 ? -1 : results.currentSignal.signal > 0.1 ? 0.5 : results.currentSignal.signal < -0.1 ? -0.5 : 0,
       signalText: getSignalText(results.currentSignal.signal),
       confidence: confidence,
       entryPrice: optimizedLevels.entryPrice,

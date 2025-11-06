@@ -41,7 +41,7 @@ export interface SignalHistoryEntry {
   timestamp: number;
   symbol: string;
   timeframe: string;
-  signal: -1 | 0 | 1;
+  signal: -1 | -0.5 | 0 | 0.5 | 1;
   signalText: 'SELL' | 'HOLD' | 'BUY' | 'BUY*' | 'SELL*';
   confidence: number;
   entryPrice: number;
@@ -287,7 +287,7 @@ export function calculateTimeframeOptimizedLevels(
   lows: number[],
   closes: number[],
   timeframe: string,
-  signal: -1 | 0 | 1 = 0, // Signal direction: -1=SELL, 1=BUY, 0=HOLD
+  signal: -1 | -0.5 | 0 | 0.5 | 1 = 0, // Signal direction: -1=SELL, -0.5=weak SELL, 0=HOLD, 0.5=weak BUY, 1=BUY
   confidence: number = 75 // Signal confidence for adjustment
 ): {
   entryPrice: number;
@@ -342,14 +342,20 @@ export function calculateTimeframeOptimizedLevels(
   let target: number;
   let stopLoss: number;
   
-  if (signal === 1) {
+  if (signal === 1 || signal === 0.5) {
     // BUY signal: Target above entry, Stop-loss below entry
-    target = currentPrice * (1 + targetPercent / 100);
-    stopLoss = currentPrice * (1 - stopLossPercent / 100);
-  } else if (signal === -1) {
+    // Use more conservative parameters for weak signals
+    const adjustedTargetPercent = signal === 0.5 ? targetPercent * 0.8 : targetPercent;
+    const adjustedStopLossPercent = signal === 0.5 ? stopLossPercent * 0.9 : stopLossPercent;
+    target = currentPrice * (1 + adjustedTargetPercent / 100);
+    stopLoss = currentPrice * (1 - adjustedStopLossPercent / 100);
+  } else if (signal === -1 || signal === -0.5) {
     // SELL signal: Target below entry, Stop-loss above entry
-    target = currentPrice * (1 - targetPercent / 100);
-    stopLoss = currentPrice * (1 + stopLossPercent / 100);
+    // Use more conservative parameters for weak signals
+    const adjustedTargetPercent = signal === -0.5 ? targetPercent * 0.8 : targetPercent;
+    const adjustedStopLossPercent = signal === -0.5 ? stopLossPercent * 0.9 : stopLossPercent;
+    target = currentPrice * (1 - adjustedTargetPercent / 100);
+    stopLoss = currentPrice * (1 + adjustedStopLossPercent / 100);
   } else {
     // HOLD signal: Conservative approach
     targetPercent *= 0.7; // Reduce targets for HOLD signals
