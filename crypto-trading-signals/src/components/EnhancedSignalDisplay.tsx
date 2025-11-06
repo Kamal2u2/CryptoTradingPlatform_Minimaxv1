@@ -16,9 +16,7 @@ import {
   type PositionSize,
   calculateSignalConfidence,
   generateSignalId,
-  saveSignalToHistory,
-  getNotificationSettings,
-  type SignalHistoryEntry
+  getNotificationSettings
 } from '../utils/tradingEnhancements';
 import { 
   playSignalAlert,
@@ -29,6 +27,7 @@ import {
 import { 
   shouldShowNotification
 } from '../utils/tradingEnhancements';
+import { professionalSignalManager } from '../utils/professionalSignalMonitoring';
 
 interface EnhancedSignalDisplayProps {
   symbol: string;
@@ -183,29 +182,38 @@ const EnhancedSignalDisplay: React.FC<EnhancedSignalDisplayProps> = ({
   };
 
   const handleSignalAction = (action: 'taken' | 'ignored') => {
-    if (!tradingLevels) return;
+    if (!tradingLevels || currentSignal.signal === 0) return;
 
-    const signalEntry: SignalHistoryEntry = {
-      id: `signal_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
-      timestamp: Date.now(),
-      symbol,
-      timeframe,
-      signal: currentSignal.signal,
-      signalText: currentSignal.signalText,
-      confidence: tradingLevels.confidence,
-      entryPrice: currentPrice,
-      target: tradingLevels.target,
-      stopLoss: tradingLevels.stopLoss,
-      riskRewardRatio,
-      action,
-      strategy: 'Combined'
-    };
+    if (action === 'taken') {
+      // Add signal to Professional Signal Monitoring System
+      const signalId = professionalSignalManager.addSignal({
+        symbol,
+        timeframe,
+        signal: currentSignal.signal,
+        signalText: currentSignal.signalText,
+        confidence: tradingLevels.confidence,
+        entryPrice: currentPrice,
+        target: tradingLevels.target,
+        stopLoss: tradingLevels.stopLoss,
+        riskRewardRatio,
+        strategy: 'Combined Enhanced'
+      });
 
-    saveSignalToHistory(signalEntry);
-
-    // Show confirmation feedback
-    const message = action === 'taken' ? 'Signal marked as taken' : 'Signal marked as ignored';
-    showBrowserNotification('Signal Action', message);
+      console.log(`Signal saved to monitoring system: ${signalId}`);
+      
+      // Show success notification
+      showBrowserNotification('Signal Saved', `${currentSignal.signalText} signal saved to monitoring system`);
+      
+      // Play success alert
+      playSignalAlert(
+        currentSignal.signal === 1 ? 'buy' : 'sell',
+        true
+      );
+    } else {
+      // For ignored signals, just show notification
+      const message = 'Signal marked as ignored';
+      showBrowserNotification('Signal Action', message);
+    }
   };
 
   const handleRefresh = () => {
