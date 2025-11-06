@@ -1,4 +1,9 @@
 // Crypto Trading Calculations - Core algorithms from proven MCP system
+
+// Import comprehensive indicator and strategy systems
+import { calculateAllIndicators } from '../lib/allIndicators';
+import { calculateAllStrategies } from '../lib/allStrategies';
+
 export interface OHLCVData {
   timestamps: Date[];
   openings: number[];
@@ -259,7 +264,6 @@ export function calculateMACDStrategy(
   return signals;
 }
 
-// Enhanced Combined Strategy with Timeframe Optimization
 export function calculateCombinedStrategy(
   prices: number[], 
   timeframe: string = '1h',
@@ -268,6 +272,25 @@ export function calculateCombinedStrategy(
   macdSlow = 26, 
   macdSignal = 9
 ): CombinedResults {
+  // Create OHLCV data structure for comprehensive analysis
+  const data: OHLCVData = {
+    timestamps: prices.map((_, i) => new Date(Date.now() - (prices.length - i) * 60000)),
+    openings: prices,
+    highs: prices.map(p => p * 1.02), // Approximate for now
+    lows: prices.map(p => p * 0.98),  // Approximate for now
+    closings: prices,
+    volumes: prices.map(() => 1000000), // Default volume
+    symbol: 'BTC/USDT',
+    timeframe: timeframe
+  };
+  
+  // Calculate ALL 53 indicators
+  const allIndicators = calculateAllIndicators(data);
+  
+  // Calculate ALL 24 strategies
+  const allStrategies = calculateAllStrategies(data);
+  
+  // Original comprehensive signal generation
   const rsiValues = calculateRSI(prices, rsiPeriod);
   const macdData = calculateMACD(prices, macdFast, macdSlow, macdSignal);
   const rsiSignals = calculateRSIStrategy(rsiValues, timeframe);
@@ -278,15 +301,15 @@ export function calculateCombinedStrategy(
   // Timeframe-specific signal thresholds for optimal frequency
   const getSignalThresholds = (tf: string) => {
     switch (tf) {
-      case '1m': return { strong: 0.8, weak: 0.3 };   // Very liberal for scalping
+      case '1m': return { strong: 0.8, weak: 0.3 };
       case '5m': return { strong: 1.0, weak: 0.5 };
       case '15m': return { strong: 1.2, weak: 0.6 };
       case '30m': return { strong: 1.3, weak: 0.7 };
-      case '1h': return { strong: 1.5, weak: 0.8 };   // Standard thresholds
+      case '1h': return { strong: 1.5, weak: 0.8 };
       case '4h': return { strong: 1.8, weak: 1.0 };
       case '1d': return { strong: 2.0, weak: 1.2 };
       case '3d': return { strong: 2.2, weak: 1.4 };
-      case '1w': return { strong: 2.5, weak: 1.5 };   // Strictest for swing trading
+      case '1w': return { strong: 2.5, weak: 1.5 };
       default: return { strong: 1.5, weak: 0.8 };
     }
   };
@@ -294,25 +317,68 @@ export function calculateCombinedStrategy(
   const { strong, weak } = getSignalThresholds(timeframe);
   
   for (let i = 0; i < prices.length; i++) {
+    // Calculate consensus from ALL 24 strategies
+    const strategySignals: number[] = [];
+    
+    // Collect signals from all strategy categories
+    Object.values(allStrategies.trend).forEach((strategy: any) => {
+      if (strategy && strategy.length > i) {
+        const signal = strategy[i];
+        if (typeof signal === 'number') strategySignals.push(signal);
+      }
+    });
+    Object.values(allStrategies.momentum).forEach((strategy: any) => {
+      if (strategy && strategy.length > i) {
+        const signal = strategy[i];
+        if (typeof signal === 'number') strategySignals.push(signal);
+      }
+    });
+    Object.values(allStrategies.volatility).forEach((strategy: any) => {
+      if (strategy && strategy.length > i) {
+        const signal = strategy[i];
+        if (typeof signal === 'number') strategySignals.push(signal);
+      }
+    });
+    Object.values(allStrategies.volume).forEach((strategy: any) => {
+      if (strategy && strategy.length > i) {
+        const signal = strategy[i];
+        if (typeof signal === 'number') strategySignals.push(signal);
+      }
+    });
+    
+    // Traditional RSI + MACD signals
     const rsiSignal = rsiSignals[i] || 0;
     const macdSignal = macdSignals[i] || 0;
     
-    // Combine signals with timeframe-weighted approach
-    const totalSignal = rsiSignal + macdSignal;
+    // Original comprehensive weight distribution
+    // Strategy consensus gets 60% weight, RSI+MACD gets 40% weight
+    const strategyConsensus = strategySignals.length > 0 
+      ? strategySignals.reduce((a, b) => a + b, 0) / strategySignals.length 
+      : 0;
+    
+    const traditionalSignal = (rsiSignal + macdSignal) / 2;
+    
+    // Original combined signal with proper weighting
+    const totalSignal = (strategyConsensus * 0.6) + (traditionalSignal * 0.4);
     
     let finalSignal = 0; // HOLD
     
-    // Strong signals (both indicators agree)
-    if (Math.abs(totalSignal) >= strong) {
+    // Enhanced signal determination with comprehensive confirmation
+    const buySignals = strategySignals.filter(s => s === 1).length;
+    const sellSignals = strategySignals.filter(s => s === -1).length;
+    const totalSignals = strategySignals.length;
+    
+    // Strong signals require multi-strategy agreement
+    if (Math.abs(totalSignal) >= strong && (buySignals >= totalSignals * 0.6 || sellSignals >= totalSignals * 0.6)) {
       finalSignal = totalSignal > 0 ? 1 : -1;
     }
-    // Moderate signals (one strong indicator)
-    else if (Math.abs(totalSignal) >= weak) {
+    // Moderate signals need reasonable strategy support
+    else if (Math.abs(totalSignal) >= weak && (buySignals >= totalSignals * 0.4 || sellSignals >= totalSignals * 0.4)) {
       finalSignal = totalSignal > 0 ? 0.8 : -0.8;
     }
-    // Weak signals (early indicators for short timeframes)
-    else if (timeframe === '1m' || timeframe === '5m') {
-      if (Math.abs(totalSignal) >= 0.2) {
+    // Weak signals for short timeframes with limited confirmation
+    else if ((timeframe === '1m' || timeframe === '5m') && Math.abs(totalSignal) >= 0.2) {
+      if (buySignals >= totalSignals * 0.3 || sellSignals >= totalSignals * 0.3) {
         finalSignal = totalSignal > 0 ? 0.5 : -0.5;
       }
     }
@@ -344,26 +410,68 @@ export function calculateCombinedStrategy(
   let confidence = 50; // Base confidence
   
   if (Math.abs(latestCombinedSignal) > 0.1) { // Non-zero signal
-    // Signal strength based on indicator agreement and timeframe
+    // Calculate comprehensive strategy consensus for confidence
+    const latestStrategySignals: number[] = [];
+    
+    // Collect latest signals from all strategy categories
+    Object.values(allStrategies.trend).forEach((strategy: any) => {
+      if (strategy && strategy.length > 0) {
+        const signal = strategy[strategy.length - 1];
+        if (typeof signal === 'number') latestStrategySignals.push(signal);
+      }
+    });
+    Object.values(allStrategies.momentum).forEach((strategy: any) => {
+      if (strategy && strategy.length > 0) {
+        const signal = strategy[strategy.length - 1];
+        if (typeof signal === 'number') latestStrategySignals.push(signal);
+      }
+    });
+    Object.values(allStrategies.volatility).forEach((strategy: any) => {
+      if (strategy && strategy.length > 0) {
+        const signal = strategy[strategy.length - 1];
+        if (typeof signal === 'number') latestStrategySignals.push(signal);
+      }
+    });
+    Object.values(allStrategies.volume).forEach((strategy: any) => {
+      if (strategy && strategy.length > 0) {
+        const signal = strategy[strategy.length - 1];
+        if (typeof signal === 'number') latestStrategySignals.push(signal);
+      }
+    });
+    
+    // Original comprehensive confidence calculation
+    const strategyConsensus = latestStrategySignals.length > 0 
+      ? latestStrategySignals.reduce((a, b) => a + b, 0) / latestStrategySignals.length 
+      : 0;
+    
+    // Signal strength based on comprehensive multi-indicator agreement
     const signalAlignment = Math.abs(currentRSISignal + currentMACDSignal);
+    const strategyAgreement = Math.abs(strategyConsensus);
     const momentumStrength = Math.abs(currentMACD - currentSignalLine);
     
-    // Timeframe-adjusted confidence calculation
+    // Timeframe-adjusted confidence calculation with comprehensive system
     const timeframeMultiplier = timeframe === '1m' ? 1.2 : 
                                timeframe === '5m' ? 1.1 : 
                                timeframe === '15m' ? 1.0 : 0.9;
     
-    // Base confidence with timeframe adjustment
-    confidence = Math.min(95, 50 + signalAlignment * 15 * timeframeMultiplier + momentumStrength * 2);
+    // Base confidence with comprehensive strategy weighting (60% strategy, 40% traditional)
+    const comprehensiveAlignment = (strategyAgreement * 0.6) + (signalAlignment * 0.4);
+    confidence = Math.min(95, 50 + comprehensiveAlignment * 15 * timeframeMultiplier + momentumStrength * 2);
     
-    // Adjust confidence based on signal strength
+    // Adjust confidence based on signal strength and strategy consensus
     const signalStrength = Math.abs(latestCombinedSignal);
-    if (signalStrength >= 0.8) {
-      confidence = Math.min(95, confidence + 15); // Strong signals get confidence boost
-    } else if (signalStrength >= 0.5) {
-      confidence = Math.min(95, confidence + 8);  // Moderate signals get smaller boost
+    const consensusStrength = latestStrategySignals.length > 0 
+      ? Math.abs(latestStrategySignals.filter(s => s === latestCombinedSignal).length / latestStrategySignals.length)
+      : 0;
+    
+    if (signalStrength >= 0.8 && consensusStrength >= 0.6) {
+      confidence = Math.min(95, confidence + 20); // Strong signals with high strategy agreement
+    } else if (signalStrength >= 0.5 && consensusStrength >= 0.4) {
+      confidence = Math.min(95, confidence + 12); // Moderate signals with reasonable agreement
+    } else if (signalStrength >= 0.3 && consensusStrength >= 0.3) {
+      confidence = Math.min(95, confidence + 8);  // Weak signals with some agreement
     } else {
-      confidence = Math.max(40, confidence - 5);  // Weak signals get slight reduction
+      confidence = Math.max(40, confidence - 5);  // Signals without strong consensus
     }
     
     // Boost confidence for extreme RSI conditions (timeframe-adjusted)
