@@ -370,11 +370,11 @@ function App() {
   // Auto-refresh every 30 seconds for real-time data updates
   useEffect(() => {
     const interval = setInterval(() => {
-      window.location.reload();
+      generateTradingData();
     }, 30000);
 
     return () => clearInterval(interval);
-  }, []);
+  }, [generateTradingData]);
 
   // Register hotkeys
   useEffect(() => {
