@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useRef } from 'react';
 import {
   Chart as ChartJS,
   CategoryScale,
@@ -12,6 +12,7 @@ import {
   TimeScale,
   ScatterController,
 } from 'chart.js';
+import zoomPlugin from 'chartjs-plugin-zoom';
 import { Chart } from 'react-chartjs-2';
 import 'chartjs-adapter-date-fns';
 import { type CombinedResults, type OHLCVData } from '../utils/tradingCalculations';
@@ -28,7 +29,8 @@ ChartJS.register(
   Tooltip,
   Legend,
   TimeScale,
-  ScatterController
+  ScatterController,
+  zoomPlugin
 );
 
 interface TradingChartProps {
@@ -40,6 +42,13 @@ interface TradingChartProps {
 }
 
 const TradingChart: React.FC<TradingChartProps> = ({ data, results, isLoading, symbol, timeframe }) => {
+  const chartRef = useRef<any>(null);
+
+  const resetZoom = () => {
+    if (chartRef.current) {
+      chartRef.current.resetZoom();
+    }
+  };
   const chartData = useMemo(() => {
     const priceData = data.closings.map((price, index) => ({
       x: data.timestamps[index],
@@ -162,6 +171,21 @@ const TradingChart: React.FC<TradingChartProps> = ({ data, results, isLoading, s
           },
         },
       },
+      zoom: {
+        zoom: {
+          wheel: {
+            enabled: true,
+          },
+          pinch: {
+            enabled: true
+          },
+          mode: 'xy' as const,
+        },
+        pan: {
+          enabled: true,
+          mode: 'xy' as const,
+        },
+      },
     },
     scales: {
       x: {
@@ -224,22 +248,31 @@ const TradingChart: React.FC<TradingChartProps> = ({ data, results, isLoading, s
     <div className="bg-gray-800 rounded-lg border border-gray-700 overflow-hidden">
       <div className="px-6 py-4 bg-gray-750 border-b border-gray-700">
         <div className="flex items-center justify-between">
-          <h3 className="text-lg font-semibold text-white">Clean Price Chart with Signal History</h3>
-          <div className="flex items-center space-x-6 text-sm text-gray-400">
-            <div className="flex items-center">
-              <div className="w-3 h-3 bg-blue-500 rounded mr-2"></div>
-              <span>Price Line</span>
-            </div>
-            <div className="flex items-center">
-              <div className="w-3 h-3 bg-green-500 rounded-full mr-2"></div>
-              <span>Buy Signals</span>
-            </div>
-            <div className="flex items-center">
-              <div className="w-3 h-3 bg-red-500 rounded-full mr-2"></div>
-              <span>Sell Signals</span>
-            </div>
-            <div className="text-xs text-gray-500">
-              Click markers to see signal details
+          <h3 className="text-lg font-semibold text-white">Zoomable Price Chart with Signal History</h3>
+          <div className="flex items-center space-x-4">
+            <button
+              onClick={resetZoom}
+              className="bg-gray-600 hover:bg-gray-500 text-white px-3 py-1 rounded text-sm transition-colors"
+              title="Reset Zoom"
+            >
+              Reset Zoom
+            </button>
+            <div className="flex items-center space-x-6 text-sm text-gray-400">
+              <div className="flex items-center">
+                <div className="w-3 h-3 bg-blue-500 rounded mr-2"></div>
+                <span>Price Line</span>
+              </div>
+              <div className="flex items-center">
+                <div className="w-3 h-3 bg-green-500 rounded-full mr-2"></div>
+                <span>Buy Signals</span>
+              </div>
+              <div className="flex items-center">
+                <div className="w-3 h-3 bg-red-500 rounded-full mr-2"></div>
+                <span>Sell Signals</span>
+              </div>
+              <div className="text-xs text-gray-500">
+                Scroll to zoom • Drag to pan • Click markers for details
+              </div>
             </div>
           </div>
         </div>
@@ -247,14 +280,22 @@ const TradingChart: React.FC<TradingChartProps> = ({ data, results, isLoading, s
       
       <div className="p-6">
         <div className="h-[500px]">
-          <Chart type="line" data={chartData as any} options={options} />
+          <Chart 
+            ref={chartRef}
+            type="line" 
+            data={chartData as any} 
+            options={options} 
+          />
         </div>
       </div>
 
       {/* Signal Performance Info */}
       <div className="px-6 pb-4">
         <div className="text-xs text-gray-500">
-          Green markers = Buy signals | Red markers = Sell signals | Hover for details
+          <span className="mr-4">Green markers = Buy signals</span>
+          <span className="mr-4">Red markers = Sell signals</span>
+          <span className="mr-4">Use mouse wheel or pinch to zoom</span>
+          <span>Drag to pan around chart</span>
         </div>
       </div>
     </div>
