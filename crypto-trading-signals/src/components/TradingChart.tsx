@@ -51,6 +51,13 @@ const TradingChart: React.FC<TradingChartProps> = ({ data, results, isLoading, s
   };
 
   const chartData = useMemo(() => {
+    // Ensure we have valid data
+    if (!data || !data.closings || !data.timestamps || data.closings.length === 0) {
+      return {
+        datasets: []
+      };
+    }
+
     const priceData = data.closings.map((price, index) => ({
       x: data.timestamps[index],
       y: price,
@@ -115,14 +122,20 @@ const TradingChart: React.FC<TradingChartProps> = ({ data, results, isLoading, s
         },
       ],
     };
-  }, [symbol, timeframe, data.closings.length, data.timestamps.length]);
+  }, [symbol, timeframe, data.closings?.length, data.timestamps?.length]);
 
-  // Simple useEffect to ensure chart updates when data changes
+  // Force chart update when data changes
   useEffect(() => {
-    if (chartRef.current && chartData) {
-      // Chart.js will handle the update naturally when props change
-      // No need for complex zoom state management
-    }
+    const updateChart = () => {
+      if (chartRef.current && chartData) {
+        // Ensure chart is updated with new data
+        chartRef.current.update('none');
+      }
+    };
+
+    // Small delay to ensure chart is ready
+    const timer = setTimeout(updateChart, 50);
+    return () => clearTimeout(timer);
   }, [chartData]);
 
   const options = useMemo(() => ({
@@ -299,7 +312,7 @@ const TradingChart: React.FC<TradingChartProps> = ({ data, results, isLoading, s
       <div className="p-6">
         <div className="h-[500px]">
           <Chart 
-            key={`chart-${symbol}-${timeframe}`} 
+            key={`trading-chart-${symbol}-${timeframe}`} 
             ref={chartRef}
             type="line" 
             data={chartData as any} 
