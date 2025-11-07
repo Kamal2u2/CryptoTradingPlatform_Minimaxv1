@@ -50,14 +50,7 @@ const TradingChart: React.FC<TradingChartProps> = ({ data, results, isLoading, s
     }
   };
 
-  // Reset zoom whenever data changes to show full range
-  useEffect(() => {
-    if (chartRef.current && data) {
-      setTimeout(() => {
-        chartRef.current.resetZoom();
-      }, 100);
-    }
-  }, [data, results]);
+
   const chartData = useMemo(() => {
     const priceData = data.closings.map((price, index) => ({
       x: data.timestamps[index],
