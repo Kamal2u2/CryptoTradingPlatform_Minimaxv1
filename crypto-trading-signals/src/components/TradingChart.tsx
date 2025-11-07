@@ -118,7 +118,7 @@ const TradingChart: React.FC<TradingChartProps> = ({ data, results, isLoading, s
     };
   }, [data, results, symbol, timeframe]);
 
-  const options = {
+  const options = useMemo(() => ({
     responsive: true,
     maintainAspectRatio: false,
     interaction: {
@@ -233,7 +233,7 @@ const TradingChart: React.FC<TradingChartProps> = ({ data, results, isLoading, s
         },
       },
     },
-  };
+  }), []); // Empty dependency array to prevent options recreation
 
   if (isLoading) {
     return (
