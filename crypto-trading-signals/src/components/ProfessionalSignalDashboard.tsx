@@ -505,44 +505,45 @@ const ProfessionalSignalDashboard: React.FC<ProfessionalSignalDashboardProps> = 
                   </div>
                   <div className="bg-gray-700/50 rounded-lg p-2 text-center">
                     <div className="text-xs text-gray-400 mb-1">P&L</div>
-                    {signal.profitLoss !== undefined ? (
-                      <div className={`font-bold font-mono text-sm ${
-                        signal.profitLoss >= 0 ? 'text-green-400' : 'text-red-400'
-                      }`}>
-                        {formatPrice(signal.profitLoss)}
-                      </div>
-                    ) : signal.status === 'active' && signal.currentPrice ? (
-                      <div className={`font-bold font-mono text-sm ${
-                        // Calculate current P&L for active signals
-                        (() => {
-                          const currentPL = signal.signal === 1 ? 
-                            signal.currentPrice - signal.entryPrice : 
-                            signal.entryPrice - signal.currentPrice;
-                          return currentPL >= 0 ? 'text-green-400' : 'text-red-400';
-                        })()
-                      }`}>
-                        {(() => {
-                          const currentPL = signal.signal === 1 ? 
-                            signal.currentPrice - signal.entryPrice : 
-                            signal.entryPrice - signal.currentPrice;
-                          
-                          // Debug logging for P&L calculation issues
-                          if (Math.abs(currentPL) > 1000) { // Only log large discrepancies
-                            console.log(`🔍 P&L Debug for ${signal.symbol}:`, {
-                              signal: signal.signalText,
-                              entry: signal.entryPrice,
-                              current: signal.currentPrice,
-                              calculated: currentPL,
-                              signalDirection: signal.signal === 1 ? 'BUY' : 'SELL'
-                            });
-                          }
-                          
-                          return formatPrice(currentPL);
-                        })()}
-                      </div>
-                    ) : (
-                      <div className="text-sm text-gray-500">--</div>
-                    )}
+                    {(() => {
+                      // Calculate P&L for all signals to ensure accuracy
+                      let currentPL: number;
+                      
+                      if (signal.status === 'active' && signal.currentPrice) {
+                        // For active signals, calculate P&L in real-time
+                        if (signal.signal === 1) { // BUY signal
+                          currentPL = signal.currentPrice - signal.entryPrice;
+                        } else { // SELL signal
+                          currentPL = signal.entryPrice - signal.currentPrice;
+                        }
+                      } else if (signal.profitLoss !== undefined) {
+                        // For completed signals, use stored P&L
+                        currentPL = signal.profitLoss;
+                      } else {
+                        // No P&L available
+                        return <div className="text-sm text-gray-500">--</div>;
+                      }
+                      
+                      // Debug logging for P&L calculation validation
+                      console.log(`💰 P&L Display Check for ${signal.symbol}:`, {
+                        signal: signal.signalText,
+                        status: signal.status,
+                        entry: signal.entryPrice.toFixed(2),
+                        current: signal.currentPrice?.toFixed(2),
+                        calculatedPL: currentPL.toFixed(2),
+                        signalDirection: signal.signal === 1 ? 'BUY' : 'SELL',
+                        shouldBeProfit: currentPL > 0,
+                        isProfit: currentPL > 0
+                      });
+                      
+                      return (
+                        <div className={`font-bold font-mono text-sm ${
+                          currentPL >= 0 ? 'text-green-400' : 'text-red-400'
+                        }`}>
+                          {formatPrice(currentPL)}
+                        </div>
+                      );
+                    })()}
                   </div>
                 </div>
 
