@@ -36,7 +36,7 @@ import {
 import TradingChart from './components/TradingChart';
 import SignalHistory from './components/SignalHistory';
 import IndicatorValues from './components/IndicatorValues';
-import TradingControls from './components/TradingControls';
+import EnhancedTradingControls from './components/EnhancedTradingControls';
 import SignalDisplay from './components/SignalDisplay';
 import IndicatorDashboard from './components/IndicatorDashboard';
 import StrategyDashboard from './components/StrategyDashboard';
@@ -49,11 +49,98 @@ import QuickTradePanel from './components/QuickTradePanel';
 import SignalFrequencyMonitor from './components/SignalFrequencyMonitor';
 
 const SUPPORTED_SYMBOLS = [
-  { value: 'BTC/USDT', label: 'Bitcoin (BTC)', basePrice: 50000 },
-  { value: 'ETH/USDT', label: 'Ethereum (ETH)', basePrice: 3000 },
-  { value: 'ADA/USDT', label: 'Cardano (ADA)', basePrice: 0.5 },
-  { value: 'SOL/USDT', label: 'Solana (SOL)', basePrice: 100 },
-  { value: 'DOT/USDT', label: 'Polkadot (DOT)', basePrice: 7 },
+  // Major Cryptocurrencies (Top 50 by Market Cap)
+  { value: 'BTC/USDT', label: 'Bitcoin (BTC)', basePrice: 50000, category: 'Major' },
+  { value: 'ETH/USDT', label: 'Ethereum (ETH)', basePrice: 3000, category: 'Major' },
+  { value: 'BNB/USDT', label: 'Binance Coin (BNB)', basePrice: 300, category: 'Major' },
+  { value: 'XRP/USDT', label: 'Ripple (XRP)', basePrice: 0.6, category: 'Major' },
+  { value: 'ADA/USDT', label: 'Cardano (ADA)', basePrice: 0.5, category: 'Major' },
+  { value: 'DOGE/USDT', label: 'Dogecoin (DOGE)', basePrice: 0.08, category: 'Major' },
+  { value: 'SOL/USDT', label: 'Solana (SOL)', basePrice: 100, category: 'Major' },
+  { value: 'TRX/USDT', label: 'TRON (TRX)', basePrice: 0.1, category: 'Major' },
+  { value: 'MATIC/USDT', label: 'Polygon (MATIC)', basePrice: 0.8, category: 'Major' },
+  { value: 'DOT/USDT', label: 'Polkadot (DOT)', basePrice: 7, category: 'Major' },
+  
+  // Layer 1 & 2 Solutions
+  { value: 'AVAX/USDT', label: 'Avalanche (AVAX)', basePrice: 25, category: 'Layer 1' },
+  { value: 'NEAR/USDT', label: 'Near Protocol (NEAR)', basePrice: 4, category: 'Layer 1' },
+  { value: 'ATOM/USDT', label: 'Cosmos (ATOM)', basePrice: 12, category: 'Layer 1' },
+  { value: 'FTM/USDT', label: 'Fantom (FTM)', basePrice: 0.4, category: 'Layer 1' },
+  { value: 'ALGO/USDT', label: 'Algorand (ALGO)', basePrice: 0.2, category: 'Layer 1' },
+  { value: 'ICP/USDT', label: 'Internet Computer (ICP)', basePrice: 15, category: 'Layer 1' },
+  { value: 'HBAR/USDT', label: 'Hedera (HBAR)', basePrice: 0.1, category: 'Layer 1' },
+  { value: 'VET/USDT', label: 'VeChain (VET)', basePrice: 0.03, category: 'Layer 1' },
+  { value: 'KLAY/USDT', label: 'Klaytn (KLAY)', basePrice: 0.2, category: 'Layer 1' },
+  { value: 'FLOW/USDT', label: 'Flow (FLOW)', basePrice: 0.8, category: 'Layer 1' },
+  
+  // DeFi Protocols
+  { value: 'UNI/USDT', label: 'Uniswap (UNI)', basePrice: 8, category: 'DeFi' },
+  { value: 'AAVE/USDT', label: 'Aave (AAVE)', basePrice: 100, category: 'DeFi' },
+  { value: 'COMP/USDT', label: 'Compound (COMP)', basePrice: 50, category: 'DeFi' },
+  { value: 'MKR/USDT', label: 'Maker (MKR)', basePrice: 1500, category: 'DeFi' },
+  { value: 'CRV/USDT', label: 'Curve (CRV)', basePrice: 0.6, category: 'DeFi' },
+  { value: 'SUSHI/USDT', label: 'SushiSwap (SUSHI)', basePrice: 1.2, category: 'DeFi' },
+  { value: '1INCH/USDT', label: '1inch (1INCH)', basePrice: 0.4, category: 'DeFi' },
+  { value: 'YFI/USDT', label: 'yearn.finance (YFI)', basePrice: 8000, category: 'DeFi' },
+  { value: 'SNX/USDT', label: 'Synthetix (SNX)', basePrice: 4, category: 'DeFi' },
+  { value: 'BAL/USDT', label: 'Balancer (BAL)', basePrice: 4, category: 'DeFi' },
+  
+  // Gaming & Metaverse
+  { value: 'AXS/USDT', label: 'Axie Infinity (AXS)', basePrice: 8, category: 'Gaming' },
+  { value: 'SAND/USDT', label: 'The Sandbox (SAND)', basePrice: 0.4, category: 'Gaming' },
+  { value: 'MANA/USDT', label: 'Decentraland (MANA)', basePrice: 0.4, category: 'Gaming' },
+  { value: 'GALA/USDT', label: 'Gala (GALA)', basePrice: 0.02, category: 'Gaming' },
+  { value: 'ENJ/USDT', label: 'Enjin Coin (ENJ)', basePrice: 0.3, category: 'Gaming' },
+  { value: 'CHZ/USDT', label: 'Chiliz (CHZ)', basePrice: 0.1, category: 'Gaming' },
+  { value: 'ALICE/USDT', label: 'My Neighbor Alice (ALICE)', basePrice: 2, category: 'Gaming' },
+  
+  // Exchange & Infrastructure
+  { value: 'OKB/USDT', label: 'OKB (OKB)', basePrice: 50, category: 'Exchange' },
+  { value: 'HT/USDT', label: 'Huobi Token (HT)', basePrice: 4, category: 'Exchange' },
+  { value: 'KCS/USDT', label: 'KuCoin Token (KCS)', basePrice: 8, category: 'Exchange' },
+  { value: 'CRO/USDT', label: 'Cronos (CRO)', basePrice: 0.1, category: 'Exchange' },
+  { value: 'LEO/USDT', label: 'UNUS SED LEO (LEO)', basePrice: 4, category: 'Exchange' },
+  
+  // Privacy & Security
+  { value: 'XMR/USDT', label: 'Monero (XMR)', basePrice: 150, category: 'Privacy' },
+  { value: 'ZEC/USDT', label: 'Zcash (ZEC)', basePrice: 30, category: 'Privacy' },
+  { value: 'DASH/USDT', label: 'Dash (DASH)', basePrice: 30, category: 'Privacy' },
+  { value: 'QTUM/USDT', label: 'Qtum (QTUM)', basePrice: 3, category: 'Privacy' },
+  
+  // AI & Machine Learning
+  { value: 'FET/USDT', label: 'Fetch.ai (FET)', basePrice: 0.8, category: 'AI' },
+  { value: 'AGIX/USDT', label: 'SingularityNET (AGIX)', basePrice: 0.3, category: 'AI' },
+  { value: 'OCEAN/USDT', label: 'Ocean Protocol (OCEAN)', basePrice: 0.4, category: 'AI' },
+  { value: 'RENDER/USDT', label: 'Render Token (RENDER)', basePrice: 4, category: 'AI' },
+  
+  // Storage & Data
+  { value: 'FIL/USDT', label: 'Filecoin (FIL)', basePrice: 5, category: 'Storage' },
+  { value: 'AR/USDT', label: 'Arweave (AR)', basePrice: 8, category: 'Storage' },
+  { value: 'STORJ/USDT', label: 'Storj (STORJ)', basePrice: 0.3, category: 'Storage' },
+  { value: 'GRT/USDT', label: 'The Graph (GRT)', basePrice: 0.1, category: 'Storage' },
+  
+  // NFTs & Digital Assets
+  { value: 'APE/USDT', label: 'ApeCoin (APE)', basePrice: 1.5, category: 'NFT' },
+  { value: 'ENS/USDT', label: 'Ethereum Name Service (ENS)', basePrice: 8, category: 'NFT' },
+  { value: 'LRC/USDT', label: 'Loopring (LRC)', basePrice: 0.3, category: 'NFT' },
+  { value: 'IMX/USDT', label: 'Immutable X (IMX)', basePrice: 0.8, category: 'NFT' },
+  
+  // Traditional Finance Integration
+  { value: 'USDC/USDT', label: 'USD Coin (USDC)', basePrice: 1, category: 'Stable' },
+  { value: 'USDT/USDT', label: 'Tether (USDT)', basePrice: 1, category: 'Stable' },
+  { value: 'DAI/USDT', label: 'Dai (DAI)', basePrice: 1, category: 'Stable' },
+  
+  // Emerging Projects
+  { value: 'APT/USDT', label: 'Aptos (APT)', basePrice: 8, category: 'Emerging' },
+  { value: 'OP/USDT', label: 'Optimism (OP)', basePrice: 2, category: 'Emerging' },
+  { value: 'ARB/USDT', label: 'Arbitrum (ARB)', basePrice: 1.2, category: 'Emerging' },
+  { value: 'GMX/USDT', label: 'GMX (GMX)', basePrice: 25, category: 'Emerging' },
+  { value: 'LDO/USDT', label: 'Lido DAO (LDO)', basePrice: 2, category: 'Emerging' },
+  { value: 'JTO/USDT', label: 'Jito (JTO)', basePrice: 3, category: 'Emerging' },
+  { value: 'WLD/USDT', label: 'Worldcoin (WLD)', basePrice: 2, category: 'Emerging' },
+  { value: 'PEPE/USDT', label: 'Pepe (PEPE)', basePrice: 0.000001, category: 'Meme' },
+  { value: 'SHIB/USDT', label: 'Shiba Inu (SHIB)', basePrice: 0.000008, category: 'Meme' },
+  { value: 'FLOKI/USDT', label: 'Floki (FLOKI)', basePrice: 0.0001, category: 'Meme' }
 ];
 
 const SUPPORTED_TIMEFRAMES = [
@@ -430,8 +517,8 @@ function App() {
         </div>
       </header>
 
-      {/* Trading Controls */}
-      <TradingControls
+      {/* Enhanced Trading Controls with Search */}
+      <EnhancedTradingControls
         selectedSymbol={selectedSymbol}
         onSymbolChange={setSelectedSymbol}
         selectedTimeframe={selectedTimeframe}
