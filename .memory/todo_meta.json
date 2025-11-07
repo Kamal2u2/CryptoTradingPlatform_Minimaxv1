@@ -5,14 +5,14 @@
         "id": "1",
         "content": "Create clean, simple price chart with signal plotting",
         "details": "1. Remove all technical indicator lines (RSI, MACD) from chart. 2. Keep only price line + signal markers. 3. Implement exact timestamp signal plotting. 4. Add visual feedback to show price movement after signals. 5. Make chart responsive to timeframe changes. 6. Improve readability and reduce visual clutter.",
-        "status": "pending",
+        "status": "completed",
         "priority": "high"
       },
       "2": {
         "id": "2",
         "content": "Deploy and test the simplified chart",
         "details": "1. Build and deploy the updated application. 2. Test signal timing accuracy. 3. Verify responsiveness to timeframe changes. 4. Confirm visual clarity and readability.",
-        "status": "pending",
+        "status": "in_progress",
         "priority": "high"
       }
     }
