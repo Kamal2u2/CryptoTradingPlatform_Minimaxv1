@@ -168,6 +168,7 @@ export class ProfessionalSignalManager {
   private readonly TREND_REVERSAL_THRESHOLD = 0.02; // 2% price reversal triggers exit
   
   constructor() {
+    this.loadSignalsFromHistory(); // Load existing signals from localStorage
     this.startProfessionalMonitoring();
   }
 
@@ -471,9 +472,172 @@ export class ProfessionalSignalManager {
     };
   }
 
+  // Load signals from localStorage history
+  private loadSignalsFromHistory(): void {
+    try {
+      // Load from Professional Signal Manager history
+      const professionalSignals = localStorage.getItem('professional_signal_history');
+      if (professionalSignals) {
+        const signalHistory: ProfessionalSignalEntry[] = JSON.parse(professionalSignals);
+        console.log(`📖 Loading ${signalHistory.length} professional signals from localStorage...`);
+        
+        // Load each signal into memory
+        signalHistory.forEach(signal => {
+          this.signals.set(signal.id, signal);
+        });
+      }
+      
+      // Also load from Chart History system to ensure no signals are missed
+      const chartSignals = localStorage.getItem('cryptoTradingSignals_history');
+      if (chartSignals) {
+        try {
+          const chartHistory = JSON.parse(chartSignals);
+          console.log(`📊 Found ${chartHistory.length} signals in Chart History system`);
+          
+          // Convert chart signals to professional format and add any missing ones
+          chartHistory.forEach((chartSignal: any) => {
+            // Check if this signal already exists in our memory
+            if (!this.signals.has(chartSignal.id)) {
+              console.log(`🔄 Converting chart signal ${chartSignal.id} to professional format`);
+              
+              // Convert to ProfessionalSignalEntry format
+              const professionalSignal: ProfessionalSignalEntry = {
+                id: chartSignal.id,
+                timestamp: chartSignal.timestamp,
+                symbol: chartSignal.symbol,
+                timeframe: chartSignal.timeframe,
+                signal: chartSignal.signal,
+                signalText: chartSignal.signalText || 'HOLD',
+                confidence: chartSignal.confidence || 0,
+                entryPrice: chartSignal.entryPrice,
+                target: chartSignal.target,
+                stopLoss: chartSignal.stopLoss,
+                riskRewardRatio: chartSignal.riskRewardRatio || 2,
+                strategy: chartSignal.strategy || 'Combined',
+                
+                status: 'active', // Default to active if not specified
+                outcome: 'pending',
+                
+                monitoringConditions: {
+                  targetHit: false,
+                  stopHit: false,
+                  trendReversal: false,
+                  timeBasedExit: false,
+                  manualExit: false
+                },
+                
+                // Initialize tracking
+                currentPrice: chartSignal.entryPrice,
+                highestPrice: chartSignal.entryPrice,
+                lowestPrice: chartSignal.entryPrice,
+                peakGain: 0,
+                maxLoss: 0,
+                
+                // Entry validation
+                entryValid: true, // Chart signals are considered valid
+                entryTime: chartSignal.timestamp,
+                entryConfirmation: true
+              };
+              
+              this.signals.set(professionalSignal.id, professionalSignal);
+              console.log(`✅ Converted and added chart signal: ${professionalSignal.symbol} ${professionalSignal.timeframe}`);
+            }
+          });
+        } catch (chartError) {
+          console.warn('❌ Failed to parse Chart History signals:', chartError);
+        }
+      }
+      
+      console.log(`✅ Successfully loaded ${this.signals.size} total signals into memory`);
+      
+      // Validate loaded signals
+      this.validateLoadedSignals();
+    } catch (error) {
+      console.warn('❌ Failed to load signals from history:', error);
+    }
+  }
+  
+  // Validate loaded signals data
+  private validateLoadedSignals(): void {
+    const allSignals = Array.from(this.signals.values());
+    console.log(`🔍 Validating ${allSignals.length} loaded signals...`);
+    
+    allSignals.forEach(signal => {
+      // Ensure required fields exist
+      if (!signal.id || !signal.symbol || !signal.entryPrice) {
+        console.warn(`⚠️ Invalid signal data for ${signal.id}:`, signal);
+        return;
+      }
+      
+      // Ensure status is valid
+      if (!['active', 'completed', 'cancelled'].includes(signal.status)) {
+        signal.status = 'active';
+      }
+      
+      // Ensure outcome is valid for completed signals
+      if (signal.status === 'completed' && !['won', 'lost', 'pending'].includes(signal.outcome || '')) {
+        signal.outcome = 'pending';
+      }
+    });
+  }
+
   // Get all signals (for UI display)
   getAllSignals(): ProfessionalSignalEntry[] {
     return Array.from(this.signals.values());
+  }
+
+  // Import signal from external system (like Chart History)
+  importSignal(signalData: any): string {
+    try {
+      console.log(`🔄 Importing signal ${signalData.id} from external system...`);
+      
+      // Convert to ProfessionalSignalEntry format
+      const professionalSignal: ProfessionalSignalEntry = {
+        id: signalData.id,
+        timestamp: signalData.timestamp,
+        symbol: signalData.symbol,
+        timeframe: signalData.timeframe,
+        signal: signalData.signal,
+        signalText: signalData.signalText || 'HOLD',
+        confidence: signalData.confidence || 0,
+        entryPrice: signalData.entryPrice,
+        target: signalData.target,
+        stopLoss: signalData.stopLoss,
+        riskRewardRatio: signalData.riskRewardRatio || 2,
+        strategy: signalData.strategy || 'Combined',
+        
+        status: 'active', // Default to active if not specified
+        outcome: 'pending',
+        
+        monitoringConditions: {
+          targetHit: false,
+          stopHit: false,
+          trendReversal: false,
+          timeBasedExit: false,
+          manualExit: false
+        },
+        
+        // Initialize tracking
+        currentPrice: signalData.entryPrice,
+        highestPrice: signalData.entryPrice,
+        lowestPrice: signalData.entryPrice,
+        peakGain: 0,
+        maxLoss: 0,
+        
+        // Entry validation
+        entryValid: true, // Imported signals are considered valid
+        entryTime: signalData.timestamp,
+        entryConfirmation: true
+      };
+      
+      this.signals.set(professionalSignal.id, professionalSignal);
+      console.log(`✅ Imported signal: ${professionalSignal.symbol} ${professionalSignal.timeframe} ${professionalSignal.signalText}`);
+      
+      return professionalSignal.id;
+    } catch (error) {
+      console.error('❌ Failed to import signal:', error);
+      throw error;
+    }
   }
 
   // Manual signal management

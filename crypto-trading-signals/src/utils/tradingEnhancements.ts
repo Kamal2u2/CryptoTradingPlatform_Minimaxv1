@@ -1,5 +1,6 @@
 // Extended Trading Calculations - Phase 1 Enhancements
 import type { CombinedResults, OHLCVData } from './tradingCalculations';
+import { professionalSignalManager } from './professionalSignalMonitoring';
 
 // Risk-Reward Ratio Types
 export type RiskRewardRatio = 2 | 2.5 | 3;
@@ -569,6 +570,16 @@ export function saveSignalToHistory(entry: SignalHistoryEntry): void {
         signal: updatedHistory[0].signal
       } : null
     }, null, 2));
+    
+    // Also import signal into Professional Signal Manager for display in Professional Signal Monitor
+    try {
+      console.log('🏢 [IMPORTING TO PROFESSIONAL SIGNAL MANAGER]');
+      professionalSignalManager.importSignal(entry);
+      console.log('✅ [SUCCESSFULLY IMPORTED TO PROFESSIONAL SIGNAL MANAGER]', entry.id);
+    } catch (importError) {
+      console.warn('⚠️ [FAILED TO IMPORT TO PROFESSIONAL SIGNAL MANAGER]', importError);
+      // Don't fail the entire operation if import fails
+    }
     
     // Dispatch custom event to notify chart of signal changes
     if (typeof window !== 'undefined') {
