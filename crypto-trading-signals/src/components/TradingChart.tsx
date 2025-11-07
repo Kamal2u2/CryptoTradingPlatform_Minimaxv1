@@ -1,4 +1,4 @@
-import React, { useMemo, useRef } from 'react';
+import React, { useMemo, useRef, useEffect } from 'react';
 import {
   Chart as ChartJS,
   CategoryScale,
@@ -49,6 +49,15 @@ const TradingChart: React.FC<TradingChartProps> = ({ data, results, isLoading, s
       chartRef.current.resetZoom();
     }
   };
+
+  // Reset zoom whenever data changes to show full range
+  useEffect(() => {
+    if (chartRef.current && data) {
+      setTimeout(() => {
+        chartRef.current.resetZoom();
+      }, 100);
+    }
+  }, [data, results]);
   const chartData = useMemo(() => {
     const priceData = data.closings.map((price, index) => ({
       x: data.timestamps[index],
