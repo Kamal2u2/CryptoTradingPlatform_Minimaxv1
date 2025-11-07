@@ -118,6 +118,13 @@ const QuickTradePanel: React.FC<QuickTradePanelProps> = ({
     if (!tradingLevels || currentSignal.signal === 0) return;
 
     if (action === 'taken') {
+      // Check global signal creation lock to prevent duplicates
+      if (professionalSignalManager.isSignalCreationInProgress()) {
+        console.log('⚠️ Signal creation already in progress, preventing duplicate from QuickTradePanel');
+        showBrowserNotification('Duplicate Prevention', 'Signal is already being created, please wait');
+        return;
+      }
+      
       // Add signal to Professional Signal Monitoring System
       const signalId = professionalSignalManager.addSignal({
         symbol,
@@ -132,16 +139,21 @@ const QuickTradePanel: React.FC<QuickTradePanelProps> = ({
         strategy: 'Quick Trade Panel'
       });
 
-      console.log(`Signal saved to monitoring system: ${signalId}`);
-      
-      // Show success notification
-      showBrowserNotification('Signal Saved', `${currentSignal.signalText} signal saved to monitoring system`);
-      
-      // Play success alert
-      playSignalAlert(
-        currentSignal.signal === 1 ? 'buy' : 'sell',
-        true
-      );
+      if (signalId) {
+        console.log(`✅ Signal saved to monitoring system from QuickTradePanel: ${signalId}`);
+        
+        // Show success notification
+        showBrowserNotification('Signal Saved', `${currentSignal.signalText} signal saved to monitoring system`);
+        
+        // Play success alert
+        playSignalAlert(
+          currentSignal.signal === 1 ? 'buy' : 'sell',
+          true
+        );
+      } else {
+        console.log('❌ Failed to create signal from QuickTradePanel');
+        showBrowserNotification('Error', 'Failed to create signal. Please try again.');
+      }
     } else {
       // For ignored signals, just show notification
       const message = 'Signal marked as ignored';

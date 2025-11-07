@@ -222,8 +222,15 @@ const ProfessionalSignalDashboard: React.FC<ProfessionalSignalDashboardProps> = 
       riskRewardRatio: optimizedLevels.riskRewardRatio.toFixed(2) 
     });
     
-    // Step 1: Add to Professional Signal Manager
+    // Step 1: Add to Professional Signal Manager (with duplicate prevention)
     console.log('🏢 [DEMO SIGNAL] Adding to Professional Signal Manager...');
+    
+    // Check global signal creation lock
+    if (professionalSignalManager.isSignalCreationInProgress()) {
+      console.log('⚠️ [DEMO SIGNAL] Signal creation already in progress, preventing duplicate');
+      return;
+    }
+    
     const signalId = professionalSignalManager.addSignal({
       symbol,
       timeframe,

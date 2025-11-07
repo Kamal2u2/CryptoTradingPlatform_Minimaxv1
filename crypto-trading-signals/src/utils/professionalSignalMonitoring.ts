@@ -161,6 +161,7 @@ export class ProfessionalSignalManager {
   private signals = new Map<string, ProfessionalSignalEntry>();
   private priceFeeds = new Map<string, RealTimePriceFeed>();
   private monitoringInterval: NodeJS.Timeout | null = null;
+  private signalCreationInProgress = false; // Global signal creation lock
   
   // Multi-layer monitoring thresholds (based on professional research)
   private readonly MONITORING_INTERVAL = 1000; // 1 second for real-time monitoring
@@ -172,55 +173,82 @@ export class ProfessionalSignalManager {
     this.startProfessionalMonitoring();
   }
 
-  // Add signal with professional validation
-  addSignal(signalData: Partial<ProfessionalSignalEntry>): string {
-    const id = this.generateSignalId();
+  // Add signal with professional validation (private method with global lock)
+  private addSignalInternal(signalData: Partial<ProfessionalSignalEntry>): string {
+    // Check if signal creation is already in progress
+    if (this.signalCreationInProgress) {
+      console.log('⚠️ Signal creation already in progress, preventing duplicate');
+      return ''; // Return empty string to indicate failure
+    }
     
-    const professionalSignal: ProfessionalSignalEntry = {
-      id,
-      timestamp: Date.now(),
-      symbol: signalData.symbol || 'BTC/USDT',
-      timeframe: signalData.timeframe || '1h',
-      signal: signalData.signal || 0,
-      signalText: signalData.signalText || 'HOLD',
-      confidence: signalData.confidence || 0,
-      entryPrice: signalData.entryPrice || 0,
-      target: signalData.target || 0,
-      stopLoss: signalData.stopLoss || 0,
-      riskRewardRatio: signalData.riskRewardRatio || 2,
-      strategy: signalData.strategy || 'Combined',
+    this.signalCreationInProgress = true; // Set global lock
+    
+    try {
+      const id = this.generateSignalId();
       
-      status: 'active',
-      outcome: 'pending',
-      
-      monitoringConditions: {
-        targetHit: false,
-        stopHit: false,
-        trendReversal: false,
-        timeBasedExit: false,
-        manualExit: false
-      },
-      
-      // Initialize tracking
-      currentPrice: signalData.entryPrice,
-      highestPrice: signalData.entryPrice,
-      lowestPrice: signalData.entryPrice,
-      peakGain: 0,
-      maxLoss: 0,
-      
-      // Entry validation
-      entryValid: false,
-      entryTime: Date.now()
-    };
+      const professionalSignal: ProfessionalSignalEntry = {
+        id,
+        timestamp: Date.now(),
+        symbol: signalData.symbol || 'BTC/USDT',
+        timeframe: signalData.timeframe || '1h',
+        signal: signalData.signal || 0,
+        signalText: signalData.signalText || 'HOLD',
+        confidence: signalData.confidence || 0,
+        entryPrice: signalData.entryPrice || 0,
+        target: signalData.target || 0,
+        stopLoss: signalData.stopLoss || 0,
+        riskRewardRatio: signalData.riskRewardRatio || 2,
+        strategy: signalData.strategy || 'Combined',
+        
+        status: 'active',
+        outcome: 'pending',
+        
+        monitoringConditions: {
+          targetHit: false,
+          stopHit: false,
+          trendReversal: false,
+          timeBasedExit: false,
+          manualExit: false
+        },
+        
+        // Initialize tracking
+        currentPrice: signalData.entryPrice,
+        highestPrice: signalData.entryPrice,
+        lowestPrice: signalData.entryPrice,
+        peakGain: 0,
+        maxLoss: 0,
+        
+        // Entry validation
+        entryValid: false,
+        entryTime: Date.now()
+      };
 
-    this.signals.set(id, professionalSignal);
-    
-    // Start real-time monitoring for this symbol
-    this.startSymbolMonitoring(professionalSignal.symbol);
-    
-    console.log(`🎯 Professional Signal Added: ${professionalSignal.signalText} ${professionalSignal.symbol} @ ${professionalSignal.entryPrice}`);
-    
-    return id;
+      this.signals.set(id, professionalSignal);
+      
+      // Start real-time monitoring for this symbol
+      this.startSymbolMonitoring(professionalSignal.symbol);
+      
+      console.log(`🎯 Professional Signal Added: ${professionalSignal.signalText} ${professionalSignal.symbol} @ ${professionalSignal.entryPrice}`);
+      
+      return id;
+    } finally {
+      // Always release the lock, even if an error occurs
+      this.signalCreationInProgress = false;
+    }
+  }
+  
+  // Public method for signal creation with duplicate prevention
+  addSignal(signalData: Partial<ProfessionalSignalEntry>): string {
+    const signalId = this.addSignalInternal(signalData);
+    if (signalId) {
+      console.log(`✅ Signal successfully created: ${signalId}`);
+    }
+    return signalId;
+  }
+  
+  // Public method to check if signal creation is in progress
+  isSignalCreationInProgress(): boolean {
+    return this.signalCreationInProgress;
   }
 
   private startSymbolMonitoring(symbol: string): void {

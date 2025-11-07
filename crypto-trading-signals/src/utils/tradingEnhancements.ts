@@ -574,8 +574,36 @@ export function saveSignalToHistory(entry: SignalHistoryEntry): void {
     // Also import signal into Professional Signal Manager for display in Professional Signal Monitor
     try {
       console.log('🏢 [IMPORTING TO PROFESSIONAL SIGNAL MANAGER]');
-      professionalSignalManager.importSignal(entry);
-      console.log('✅ [SUCCESSFULLY IMPORTED TO PROFESSIONAL SIGNAL MANAGER]', entry.id);
+      
+      // Check global signal creation lock
+      if (professionalSignalManager.isSignalCreationInProgress()) {
+        console.log('⚠️ [SIGNAL CREATION LOCKED] Signal creation already in progress, skipping import');
+        return; // Skip the import if signal creation is already happening
+      }
+      
+      // Use the addSignal method instead of importSignal to leverage the global lock
+      // Convert signal values to match ProfessionalSignalEntry type
+      const signalValue = (entry.signal === 0.5 || entry.signal === -0.5) ? 
+        (entry.signal > 0 ? 1 : -1) : entry.signal;
+      
+      const signalId = professionalSignalManager.addSignal({
+        symbol: entry.symbol,
+        timeframe: entry.timeframe,
+        signal: signalValue as -1 | 0 | 1, // Cast to match the expected type
+        signalText: entry.signalText,
+        confidence: entry.confidence,
+        entryPrice: entry.entryPrice,
+        target: entry.target,
+        stopLoss: entry.stopLoss,
+        riskRewardRatio: entry.riskRewardRatio,
+        strategy: entry.strategy
+      });
+      
+      if (signalId) {
+        console.log('✅ [SUCCESSFULLY IMPORTED TO PROFESSIONAL SIGNAL MANAGER]', signalId);
+      } else {
+        console.log('⚠️ [SKIPPED IMPORT] Signal creation was in progress');
+      }
     } catch (importError) {
       console.warn('⚠️ [FAILED TO IMPORT TO PROFESSIONAL SIGNAL MANAGER]', importError);
       // Don't fail the entire operation if import fails

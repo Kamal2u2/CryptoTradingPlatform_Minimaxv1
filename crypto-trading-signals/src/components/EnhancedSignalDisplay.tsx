@@ -210,12 +210,13 @@ const EnhancedSignalDisplay: React.FC<EnhancedSignalDisplayProps> = ({
     if (!tradingLevels || currentSignal.signal === 0) return;
 
     if (action === 'taken') {
-      // Prevent duplicate signal creation
-      if (signalTaken) {
-        console.log('⚠️ Signal already taken, preventing duplicate creation');
+      // Check global signal creation lock to prevent duplicates
+      if (professionalSignalManager.isSignalCreationInProgress()) {
+        console.log('⚠️ Signal creation already in progress, preventing duplicate from EnhancedSignalDisplay');
+        showBrowserNotification('Duplicate Prevention', 'Signal is already being created, please wait');
         return;
       }
-
+      
       // Add signal to Professional Signal Monitoring System
       const signalId = professionalSignalManager.addSignal({
         symbol,
@@ -230,19 +231,24 @@ const EnhancedSignalDisplay: React.FC<EnhancedSignalDisplayProps> = ({
         strategy: 'Combined Enhanced'
       });
 
-      console.log(`Signal saved to monitoring system: ${signalId}`);
-      
-      // Mark signal as taken to prevent duplicates
-      setSignalTaken(true);
-      
-      // Show success notification
-      showBrowserNotification('Signal Saved', `${currentSignal.signalText} signal saved to monitoring system`);
-      
-      // Play success alert
-      playSignalAlert(
-        currentSignal.signal === 1 ? 'buy' : 'sell',
-        true
-      );
+      if (signalId) {
+        console.log(`✅ Signal saved to monitoring system from EnhancedSignalDisplay: ${signalId}`);
+        
+        // Mark signal as taken to prevent duplicates
+        setSignalTaken(true);
+        
+        // Show success notification
+        showBrowserNotification('Signal Saved', `${currentSignal.signalText} signal saved to monitoring system`);
+        
+        // Play success alert
+        playSignalAlert(
+          currentSignal.signal === 1 ? 'buy' : 'sell',
+          true
+        );
+      } else {
+        console.log('❌ Failed to create signal from EnhancedSignalDisplay');
+        showBrowserNotification('Error', 'Failed to create signal. Please try again.');
+      }
     } else {
       // For ignored signals, just show notification
       const message = 'Signal marked as ignored';
