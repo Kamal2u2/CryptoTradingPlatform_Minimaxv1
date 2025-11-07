@@ -559,6 +559,18 @@ const ProfessionalSignalDashboard: React.FC<ProfessionalSignalDashboardProps> = 
                           const currentPL = signal.signal === 1 ? 
                             signal.currentPrice - signal.entryPrice : 
                             signal.entryPrice - signal.currentPrice;
+                          
+                          // Debug logging for P&L calculation issues
+                          if (Math.abs(currentPL) > 1000) { // Only log large discrepancies
+                            console.log(`🔍 P&L Debug for ${signal.symbol}:`, {
+                              signal: signal.signalText,
+                              entry: signal.entryPrice,
+                              current: signal.currentPrice,
+                              calculated: currentPL,
+                              signalDirection: signal.signal === 1 ? 'BUY' : 'SELL'
+                            });
+                          }
+                          
                           return formatPrice(currentPL);
                         })()}
                       </div>

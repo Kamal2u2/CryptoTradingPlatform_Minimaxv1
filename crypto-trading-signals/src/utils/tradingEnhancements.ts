@@ -376,11 +376,19 @@ export function calculateTimeframeOptimizedLevels(
     stopLoss = currentPrice * (1 - conservativeStopLossPercent / 100);
   }
   
+  // Calculate the actual R:R based on the calculated price levels
+  const actualRiskRewardRatio = (() => {
+    const rewardDistance = Math.abs(target - currentPrice);
+    const riskDistance = Math.abs(currentPrice - stopLoss);
+    if (riskDistance === 0) return userSelectedRR; // Avoid division by zero
+    return rewardDistance / riskDistance;
+  })();
+
   return {
     entryPrice: currentPrice,
     target: target,
     stopLoss: stopLoss,
-    riskRewardRatio: userSelectedRR,
+    riskRewardRatio: actualRiskRewardRatio, // Use the actual calculated R:R
     atr: atr,
     targetPercent: Math.abs((target - currentPrice) / currentPrice) * 100,
     stopLossPercent: Math.abs((currentPrice - stopLoss) / currentPrice) * 100,

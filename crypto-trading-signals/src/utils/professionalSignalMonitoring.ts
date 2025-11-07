@@ -253,6 +253,7 @@ export class ProfessionalSignalManager {
 
   private updateSignalRealtimeData(signal: ProfessionalSignalEntry, price: number, timestamp: number): void {
     // Update real-time tracking data
+    const previousPrice = signal.currentPrice;
     signal.currentPrice = price;
     signal.highestPrice = Math.max(signal.highestPrice || 0, price);
     signal.lowestPrice = Math.min(signal.lowestPrice || 0, price);
@@ -264,6 +265,23 @@ export class ProfessionalSignalManager {
     } else if (signal.signal === -1) { // SELL signal
       signal.peakGain = Math.max(signal.peakGain || 0, signal.entryPrice - price);
       signal.maxLoss = Math.min(signal.maxLoss || 0, signal.entryPrice - price);
+    }
+    
+    // Debug logging for price changes and P&L validation
+    if (price !== previousPrice && price > 0) {
+      const expectedPL = signal.signal === 1 ? 
+        price - signal.entryPrice : 
+        signal.entryPrice - price;
+      
+      console.log(`💰 P&L Validation for ${signal.symbol}:`, {
+        signal: signal.signalText,
+        entry: signal.entryPrice.toFixed(2),
+        current: price.toFixed(2),
+        expectedPL: expectedPL.toFixed(2),
+        direction: signal.signal === 1 ? 'BUY' : 'SELL',
+        target: signal.target.toFixed(2),
+        stop: signal.stopLoss.toFixed(2)
+      });
     }
     
     // Entry validation (professional pattern)
@@ -406,6 +424,9 @@ export class ProfessionalSignalManager {
         }
       }
     });
+    
+    // Validate all signal calculations periodically
+    this.validateSignalCalculations();
   }
   
   private checkForStuckSignals(signal: ProfessionalSignalEntry): void {
@@ -515,6 +536,48 @@ export class ProfessionalSignalManager {
 
   private generateSignalId(): string {
     return `sig_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
+  }
+
+  // Validate signal calculations
+  private validateSignalCalculations(): void {
+    const allSignals = Array.from(this.signals.values());
+    
+    allSignals.forEach(signal => {
+      // Validate R:R calculation
+      const rewardDistance = Math.abs(signal.target - signal.entryPrice);
+      const riskDistance = Math.abs(signal.entryPrice - signal.stopLoss);
+      const calculatedRR = riskDistance > 0 ? rewardDistance / riskDistance : 0;
+      const displayRR = signal.riskRewardRatio;
+      
+      if (Math.abs(calculatedRR - displayRR) > 0.01) { // Allow small rounding differences
+        console.warn(`🔍 R:R Mismatch for ${signal.symbol}:`, {
+          displayRR: displayRR.toFixed(2),
+          calculatedRR: calculatedRR.toFixed(2),
+          entry: signal.entryPrice,
+          target: signal.target,
+          stop: signal.stopLoss
+        });
+      }
+      
+      // Validate signal logic
+      if (signal.signal === 1) { // BUY signal
+        if (signal.target <= signal.entryPrice || signal.stopLoss >= signal.entryPrice) {
+          console.error(`❌ Invalid BUY signal levels for ${signal.symbol}:`, {
+            entry: signal.entryPrice,
+            target: signal.target,
+            stop: signal.stopLoss
+          });
+        }
+      } else if (signal.signal === -1) { // SELL signal
+        if (signal.target >= signal.entryPrice || signal.stopLoss <= signal.entryPrice) {
+          console.error(`❌ Invalid SELL signal levels for ${signal.symbol}:`, {
+            entry: signal.entryPrice,
+            target: signal.target,
+            stop: signal.stopLoss
+          });
+        }
+      }
+    });
   }
 
   // Cleanup
