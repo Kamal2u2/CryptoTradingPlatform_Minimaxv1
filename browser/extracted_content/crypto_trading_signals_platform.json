@@ -1,0 +1,62 @@
+📄 Extracted from page: crypto-trading-signals-fixed
+URL: https://4hvoqlkilvnz.space.minimax.io/
+
+Extracted content:
+```json
+{
+  "title": "crypto-trading-signals-fixed",
+  "url": "https://4hvoqlkilvnz.space.minimax.io/",
+  "summary": "This page outlines a crypto trading platform that provides live trading signals exclusively from Kraken data. It leverages 53 technical indicators and 24 trading strategies to generate real-time signals for various cryptocurrencies. The platform features a live signal monitor, a detailed price chart with historical signal overlays, a comprehensive dashboard for all technical indicators (trend, momentum, volatility, volume), and a strategy dashboard showing consensus and individual strategy performance. Users can view active signals, manage position settings (risk-reward, position size), track signal history and performance metrics, and utilize hotkeys for quick actions.",
+  "key_points": [
+    {
+      "category": "Charts, Trading Views, and Graphical Price Data",
+      "items": [
+        "**Clean Price Chart with Signal History:** Explicitly mentioned, displaying price lines, buy signals (green markers), and sell signals (red markers). Markers are interactive, allowing clicks to see signal details and hovers for more information.",
+        "**Signal Frequency Monitor (📊):** Suggests a visual representation of signal frequency, likely a chart or graph, with an option to 'Show Details'.",
+        "**Implicit Chart Container:** While not explicitly stating '<canvas>' or 'div id=\"chart-container\"', the detailed description of the 'Clean Price Chart' functionality (price line, colored markers, interactivity) strongly implies a dedicated visual container for rendering real-time and historical price data with signal overlays."
+      ]
+    },
+    {
+      "category": "Interactive Elements and Functions",
+      "items": [
+        "**Cryptocurrency Selector:** Dropdown/menu to select 'Bitcoin (BTC)'.",
+        "**Timeframe Selector:** Options for 1 Minute, 5 Minutes, 15 Minutes, 30 Minutes, 1 Hour, 4 Hours, 1 Day, 3 Days, 1 Week.",
+        "**Refresh Data Button:** Reloads market data.",
+        "**Signal Filtering/Viewing Options:** Buttons/links for 'Real-time signals (71 coins)', 'RSI + MACD strategies', 'Combined signals'.",
+        "**Refresh Button (Trading Signal & Levels):** Specific refresh for the current trading signal.",
+        "**Take Trade (T) Button:** Initiates a trade based on the displayed signal.",
+        "**Ignore (I) Button:** Discards the displayed signal.",
+        "**Risk-Reward Ratio Selection:** Radio buttons/options for 'Conservative (1:2)', 'Moderate (1:2.5)', 'Aggressive (1:3)'. This appears in two sections: 'Trading Signal & Levels' and 'Strategy Dashboard'.",
+        "**Position Size Selection:** Radio buttons/options for 'Conservative - Tighter stops (1.5x ATR)', 'Moderate - Balanced stops (1.75x ATR)', 'Aggressive - Wider stops (2x ATR)'.",
+        "**Signal Monitor Filters:** Buttons for 'All Signals', 'Active', 'Completed', 'Buy', 'Sell', 'Target', 'Stop', 'Demo', '+5'.",
+        "**Export Button:** Exports signal data from the Professional Signal Monitor.",
+        "**Clear Button:** Clears filters or entries in the Professional Signal Monitor.",
+        "**Signal Outcome Buttons:** 'Won', 'Lost' buttons associated with individual signals for tracking.",
+        "**Show Details Button (Signal Frequency Monitor):** Expands information about signal frequency.",
+        "**Signal History Tabs/Filters:** 'All Signals', 'Taken', 'Pending', 'Completed', 'Stats'.",
+        "**Take Signal / Ignore Buttons (Signal History):** Actions for past/pending signals in the history view.",
+        "**Settings Button (Strategy Dashboard):** Accesses settings for the trade within the 'Ready to Trade' section.",
+        "**Hotkeys:** 'T' for Take, 'I' for Ignore, 'Spacebar' for Refresh live data.",
+        "**Interactive Chart Markers:** Clickable green (Buy) and red (Sell) markers on the price chart to view signal details; hover for details."
+      ]
+    },
+    {
+      "category": "Overall Platform Structure and Available Views/Sections",
+      "items": [
+        "**Header/Overview:** 'Crypto Trading Platform - Live Kraken Data Only' with key statistics (53 Technical Indicators, 24 Trading Strategies, Real-Time Market Data) and current data status.",
+        "**Trading Signal & Levels:** Displays the current primary trading signal (e.g., SELL for BTC/USDT), confidence, entry/target/stop prices, risk-reward ratio, and current market data. Includes position settings and trade calculations.",
+        "**Professional Signal Monitoring System - Live Data:** A real-time monitor displaying a list of active and historical signals, filterable by various criteria (All, Active, Completed, Buy, Sell, etc.). Shows performance metrics like total signals, active count, win rate, and total P&L.",
+        "**Clean Price Chart with Signal History:** A dedicated section for a visual price chart overlaid with historical buy and sell signals.",
+        "**Comprehensive Indicator Dashboard:** Categorized display of 53 technical indicators, divided into Trend (24), Momentum (9), Volatility (11), and Volume (9) indicators with their current calculated values.",
+        "**Signal History & Performance:** A detailed log of all signals with tabs for 'All Signals', 'Taken', 'Pending', 'Completed', and 'Stats'. Provides performance statistics like total signals, taken, completed, and win rate.",
+        "**Strategy Dashboard (24 Strategies):** Shows a consensus (e.g., STRONG SELL) across all strategies, categorized by Trend (10), Momentum (5), Volatility (3), and Volume (6) strategies, indicating their individual signals (BUY/SELL/HOLD). Includes a 'Ready to Trade' panel with current signal details and action buttons.",
+        "**Indicator Values:** Detailed breakdown of key indicators like RSI and MACD, including their current values, signal, and momentum, along with strategy comparison and historical data statistics.",
+        "**Market Information (Live Data):** Provides details about the data source (Kraken API), symbol, timeframe, data points, current price, and 24h change.",
+        "**Live Trading Features:** Highlights core functionalities like 'Real Market Data', 'Professional Signal Tracking', 'Smart Notifications' (audio/browser alerts), and 'Hotkey Support'."
+      ]
+    }
+  ],
+  "relevant_links": [],
+  "file_name": "crypto_trading_signals_platform.json"
+}
+```

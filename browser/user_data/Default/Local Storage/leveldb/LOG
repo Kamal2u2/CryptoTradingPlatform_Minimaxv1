@@ -1,3 +1,21 @@
 2025/11/07-11:20:29.183 283 Reusing MANIFEST /workspace/browser/user_data/Default/Local Storage/leveldb/MANIFEST-000001
 2025/11/07-11:20:29.191 283 Recovering log #15
 2025/11/07-11:20:29.195 283 Reusing old log /workspace/browser/user_data/Default/Local Storage/leveldb/000015.log 
+2025/11/07-13:02:19.953 284 Level-0 table #18: started
+2025/11/07-13:02:19.959 284 Level-0 table #18: 18281 bytes OK
+2025/11/07-13:02:19.965 284 Delete type=0 #15
+2025/11/07-13:02:19.969 284 Compacting 4@0 + 1@1 files
+2025/11/07-13:02:20.000 284 Generated table #19@0: 45 keys, 15392 bytes
+2025/11/07-13:02:20.000 284 Compacted 4@0 + 1@1 files => 15392 bytes
+2025/11/07-13:02:20.002 284 compacted to: files[ 0 1 1 0 0 0 0 ]
+2025/11/07-13:02:20.005 284 Delete type=2 #8
+2025/11/07-13:02:20.005 284 Delete type=2 #10
+2025/11/07-13:02:20.005 284 Delete type=2 #12
+2025/11/07-13:02:20.005 284 Delete type=2 #14
+2025/11/07-13:02:20.005 284 Delete type=2 #18
+2025/11/07-13:23:25.838 284 Level-0 table #21: started
+2025/11/07-13:23:25.845 284 Level-0 table #21: 12513 bytes OK
+2025/11/07-13:23:25.851 284 Delete type=0 #17
+2025/11/07-13:34:06.507 284 Level-0 table #23: started
+2025/11/07-13:34:06.515 284 Level-0 table #23: 14246 bytes OK
+2025/11/07-13:34:06.526 284 Delete type=0 #20

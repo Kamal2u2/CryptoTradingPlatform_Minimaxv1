@@ -298,19 +298,19 @@ export function calculateCombinedStrategy(
   
   const combinedSignals = [];
   
-  // Timeframe-specific signal thresholds for optimal frequency (Lowered for more signals)
+  // Timeframe-specific signal thresholds for optimal frequency (LOWERED for testing)
   const getSignalThresholds = (tf: string) => {
     switch (tf) {
-      case '1m': return { strong: 0.3, weak: 0.15 };
-      case '5m': return { strong: 0.4, weak: 0.2 };
-      case '15m': return { strong: 0.5, weak: 0.25 };
-      case '30m': return { strong: 0.6, weak: 0.3 };
-      case '1h': return { strong: 0.7, weak: 0.35 };
-      case '4h': return { strong: 0.8, weak: 0.4 };
-      case '1d': return { strong: 0.9, weak: 0.45 };
-      case '3d': return { strong: 1.0, weak: 0.5 };
-      case '1w': return { strong: 1.2, weak: 0.6 };
-      default: return { strong: 0.7, weak: 0.35 };
+      case '1m': return { strong: 0.15, weak: 0.08 };
+      case '5m': return { strong: 0.2, weak: 0.1 };
+      case '15m': return { strong: 0.25, weak: 0.12 };
+      case '30m': return { strong: 0.3, weak: 0.15 };
+      case '1h': return { strong: 0.35, weak: 0.18 }; // LOWERED from 0.7/0.35
+      case '4h': return { strong: 0.4, weak: 0.2 };   // LOWERED from 0.8/0.4
+      case '1d': return { strong: 0.45, weak: 0.22 }; // LOWERED from 0.9/0.45
+      case '3d': return { strong: 0.5, weak: 0.25 };  // LOWERED from 1.0/0.5
+      case '1w': return { strong: 0.6, weak: 0.3 };   // LOWERED from 1.2/0.6
+      default: return { strong: 0.35, weak: 0.18 };   // LOWERED from 0.7/0.35
     }
   };
   

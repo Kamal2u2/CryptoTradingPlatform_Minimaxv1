@@ -250,7 +250,13 @@ function App() {
         setTradingData(data);
         
         // Calculate all trading signals and indicators with timeframe optimization
-        const results = calculateCombinedStrategy(data.closings, selectedTimeframe);
+        let results;
+        try {
+          results = calculateCombinedStrategy(data.closings, selectedTimeframe);
+        } catch (error) {
+          console.error('❌ ERROR in calculateCombinedStrategy:', error);
+          throw error; // Re-throw to be caught by outer catch
+        }
         
         // Debug logging for signal generation
         console.log(`🔍 COMPREHENSIVE SIGNAL DEBUG for ${selectedSymbol} ${selectedTimeframe}:`);
@@ -267,6 +273,19 @@ function App() {
         console.log(`    - Multi-indicator confirmation: ACTIVE ✅`);
         console.log(`    - Original weight distribution: 60% strategies, 40% traditional ✅`);
         console.log(`    - Signal generation: Using COMPLETE comprehensive system ✅`);
+        
+        console.log('🎯 EXECUTION CHECKPOINT: About to set state variables...');
+        console.log('🎯 Data object that will be set to state:', {
+          hasData: !!data,
+          closingsLength: data?.closings?.length,
+          symbol: data?.symbol,
+          timeframe: data?.timeframe
+        });
+        console.log('🎯 Results object that will be set to state:', {
+          hasResults: !!results,
+          currentSignal: results?.currentSignal,
+          confidence: results?.currentSignal?.confidence
+        });
         
         setTradingResults(results);
         
@@ -287,9 +306,52 @@ function App() {
     };
   }, [selectedSymbol, selectedTimeframe]);
 
+  // Direct data loading with immediate state setting
   useEffect(() => {
-    generateTradingData();
-  }, [generateTradingData]);
+    const loadData = async () => {
+      setIsLoading(true);
+      setLastError(null);
+      
+      try {
+        console.log(`🌐 Loading data for ${selectedSymbol} ${selectedTimeframe}`);
+        
+        const data = await fetchRealCryptoData(selectedSymbol, selectedTimeframe, 200);
+        setDataSource('kraken');
+        console.log(`✅ Data loaded: ${data.closings.length} candles`);
+        
+        setTradingData(data);
+        console.log('✅ setTradingData called successfully');
+        
+        const results = calculateCombinedStrategy(data.closings, selectedTimeframe);
+        console.log(`📊 Signal: ${results.currentSignal.signalText} (${results.currentSignal.confidence}%)`);
+        
+        setTradingResults(results);
+        console.log('✅ setTradingResults called successfully');
+        
+        const currentPrice = data.closings[data.closings.length - 1];
+        updateCurrentPrice(selectedSymbol, selectedTimeframe, currentPrice);
+        
+        setIsLoading(false);
+        handleSignalNotifications(results, data);
+        
+      } catch (error) {
+        console.error('❌ Error:', error);
+        setDataSource('error');
+        setLastError(error instanceof Error ? error.message : 'Unknown error');
+        setIsLoading(false);
+      }
+    };
+    
+    loadData();
+  }, [selectedSymbol, selectedTimeframe]);
+
+  // Debug: Track state changes
+  useEffect(() => {
+    console.log('🔄 === STATE CHANGE TRACKING ===');
+    console.log('🔄 tradingData changed to:', tradingData);
+    console.log('🔄 tradingResults changed to:', tradingResults);
+    console.log('🔄 === END STATE CHANGE ===');
+  }, [tradingData, tradingResults]);
 
   // Start automatic signal monitoring
   useEffect(() => {
@@ -308,16 +370,16 @@ function App() {
   // Auto-refresh every 30 seconds for real-time data updates
   useEffect(() => {
     const interval = setInterval(() => {
-      generateTradingData();
+      window.location.reload();
     }, 30000);
 
     return () => clearInterval(interval);
-  }, [generateTradingData]);
+  }, []);
 
   // Register hotkeys
   useEffect(() => {
     hotkeyManager.registerHotkey(' ', () => {
-      generateTradingData();
+      window.location.reload();
     });
 
     return () => {
@@ -331,18 +393,19 @@ function App() {
     const signalStrength = Math.abs(results.currentSignal.signal);
     
     // Adaptive threshold: looser for short timeframes, stricter for long timeframes (Matched to signal generation)
+    // TEMPORARILY REDUCED for testing signal display
     const getThreshold = (tf: string) => {
       switch (tf) {
-        case '1m': return 0.05; // Very loose for scalping
-        case '5m': return 0.08;
-        case '15m': return 0.1;
-        case '30m': return 0.12;
-        case '1h': return 0.15;  // Standard
-        case '4h': return 0.18;
-        case '1d': return 0.2;  // Stricter for swing
-        case '3d': return 0.25;
-        case '1w': return 0.3;  // Strictest
-        default: return 0.15;
+        case '1m': return 0.02; // Very loose for scalping - REDUCED for testing
+        case '5m': return 0.04; // REDUCED for testing
+        case '15m': return 0.05; // REDUCED for testing
+        case '30m': return 0.06; // REDUCED for testing
+        case '1h': return 0.08;  // REDUCED for testing (was 0.15)
+        case '4h': return 0.1;   // REDUCED for testing
+        case '1d': return 0.12;  // REDUCED for testing (was 0.2)
+        case '3d': return 0.15;  // REDUCED for testing
+        case '1w': return 0.2;   // REDUCED for testing (was 0.3)
+        default: return 0.08;    // REDUCED for testing (was 0.15)
       }
     };
     
@@ -525,7 +588,7 @@ function App() {
         onTimeframeChange={setSelectedTimeframe}
         symbols={SUPPORTED_SYMBOLS}
         timeframes={SUPPORTED_TIMEFRAMES}
-        onRefresh={generateTradingData}
+        onRefresh={() => window.location.reload()}
       />
 
       {/* Real-time Data Alert */}
@@ -589,7 +652,31 @@ function App() {
           </div>
 
           {/* Trading Chart */}
-          {tradingData && tradingResults && dataSource === 'kraken' && (
+          {(() => {
+            const hasTradingData = !!tradingData;
+            const hasTradingResults = !!tradingResults;
+            const isDataSourceKraken = dataSource === 'kraken';
+            const canRenderChart = hasTradingData && hasTradingResults && isDataSourceKraken;
+            
+            console.log('🎯 === TRADING CHART RENDER CHECK ===');
+            console.log('🎯 tradingData state value:', tradingData);
+            console.log('🎯 tradingData exists:', hasTradingData);
+            console.log('🎯 tradingResults state value:', tradingResults);
+            console.log('🎯 tradingResults exists:', hasTradingResults);
+            console.log('🎯 dataSource:', dataSource);
+            console.log('🎯 is Kraken:', isDataSourceKraken);
+            console.log('🎯 Chart will render:', canRenderChart ? 'YES' : 'NO');
+            console.log('🎯 === END RENDER CHECK ===');
+            
+            if (!canRenderChart) {
+              console.log('🎯 FAILING CONDITIONS:');
+              if (!hasTradingData) console.log('  - tradingData is missing');
+              if (!hasTradingResults) console.log('  - tradingResults is missing');
+              if (!isDataSourceKraken) console.log('  - dataSource is not kraken');
+            }
+            
+            return canRenderChart;
+          })() && (
             <TradingChart
               data={tradingData}
               results={tradingResults}

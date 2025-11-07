@@ -1,0 +1,145 @@
+📄 Extracted from page: crypto-trading-signals-debug
+URL: https://juumz8bu838u.space.minimax.io/
+
+Extracted content:
+```json
+{
+    "title": "crypto-trading-signals-debug",
+    "url": "https://juumz8bu838u.space.minimax.io/",
+    "summary": "This page displays a crypto trading platform that provides real-time market data from Kraken, leverages 53 technical indicators and 24 trading strategies to generate signals. It features a professional signal monitoring system, a clean price chart with signal history, and an indicator dashboard. The page focuses on BTC/USDT, presenting a live 'HOLD' signal with detailed levels and a consensus from various strategies.",
+    "key_points": [
+        "Live Kraken Data: The platform sources real-time market data directly from the Kraken API.",
+        "BTC/USDT 1H Signal: Displays a live 'HOLD' signal for BTC/USDT on the 1-hour timeframe, with 50.0% confidence, and specific entry, target, and stop loss levels.",
+        "Comprehensive Indicator Dashboard: Includes values for 53 technical indicators across Trend, Momentum, Volatility, and Volume categories.",
+        "24 Trading Strategies: Offers a 'STRONG SELL' consensus from 24 strategies, with a breakdown of 7 Buy, 14 Sell, and 3 Hold signals.",
+        "Combined Signal Logic: For BTC/USDT 1H, RSI (28.32) suggests 'Buy' (Oversold), while MACD (Bearish, -518.5283) suggests 'Sell', resulting in a 'HOLD' combined strategy.",
+        "Market Information: Current BTC/USDT price is $99,450.00 with a -0.92% 24-hour change."
+    ],
+    "relevant_links": [],
+    "signals_analysis": {
+        "note": "The literal 'console output from the localStorage analysis' was not found in the provided HTML page content. The data below is extracted and structured from the *displayed* information on the page, aligning with the intent of the extraction goal for signals data, symbol, timeframe, and counts.",
+        "symbol_analysis": {
+            "symbol": "BTC/USDT",
+            "data_source": "Kraken API (Live)",
+            "current_price": "$99,450.00",
+            "24h_change": "-0.92%"
+        },
+        "timeframe_analysis": {
+            "selected_timeframe": "1 Hour",
+            "available_timeframes": [
+                "1 Minute",
+                "5 Minutes",
+                "15 Minutes",
+                "30 Minutes",
+                "1 Hour",
+                "4 Hours",
+                "1 Day",
+                "3 Days",
+                "1 Week"
+            ],
+            "data_points": 721,
+            "last_update": "12:39:50 PM"
+        },
+        "btc_usdt_1h_signal_check": {
+            "current_signal": "HOLD",
+            "confidence": "50.0% LOW",
+            "entry": "$99,450.00",
+            "target": "$101,329.61",
+            "stop_loss": "$98,017.92",
+            "risk_reward_ratio": "1:1.5 (Selected: 1:2.5)",
+            "trade_calculations": {
+                "atr_14": "2983.5000",
+                "risk_amount": "$1,432.08",
+                "reward_amount": "$1,879.60",
+                "potential_profit": "$447.52"
+            },
+            "market_data": {
+                "current_price": "$99,450.00",
+                "24h_change": "-$919.400000 (-0.92%)",
+                "to_target": "1.89%",
+                "to_stop": "1.44%"
+            }
+        },
+        "signal_counts_strategy_dashboard": {
+            "total_strategies_analyzed": 24,
+            "consensus": "STRONG SELL",
+            "buy_signals": {
+                "count": 7,
+                "percentage": "29.2%"
+            },
+            "sell_signals": {
+                "count": 14,
+                "percentage": "58.3%"
+            },
+            "hold_signals": {
+                "count": 3,
+                "percentage": "12.5%"
+            }
+        },
+        "combined_strategy_analysis": {
+            "rsi_strategy": {
+                "indicator": "RSI (14-period)",
+                "type": "Momentum",
+                "current_value": 28.32,
+                "signal": "Oversold (Potential Buy)",
+                "thresholds": {
+                    "oversold": "≤ 30",
+                    "overbought": "≥ 70"
+                }
+            },
+            "macd_strategy": {
+                "indicator": "MACD (12,26,9)",
+                "type": "Trend",
+                "macd_line": -518.5283,
+                "signal_line": -364.2307,
+                "histogram": -154.2976,
+                "signal": "Bearish (Potential Sell)",
+                "macd_vs_signal": "Below",
+                "momentum_status": "Bearish"
+            },
+            "combined_result": "HOLD",
+            "statistics": {
+                "rsi_range": "10.8 - 79.9",
+                "macd_range": "-2386.442 - 908.523",
+                "data_points": 707,
+                "last_update": "12:39:50 PM"
+            }
+        },
+        "strategy_breakdown": {
+            "trend_strategies": {
+                "APO": "SELL",
+                "Aroon": "SELL",
+                "BOP": "SELL",
+                "CFO": "SELL",
+                "KDJ": "HOLD",
+                "MACD": "SELL",
+                "PSAR": "SELL",
+                "Typical Price": "SELL",
+                "VWMA": "SELL",
+                "Vortex": "SELL"
+            },
+            "momentum_strategies": {
+                "AO": "SELL",
+                "Ichimoku": "BUY",
+                "RSI": "BUY",
+                "Stochastic": "BUY",
+                "Williams %R": "BUY"
+            },
+            "volatility_strategies": {
+                "Acceleration Bands": "SELL",
+                "Bollinger Bands": "BUY",
+                "Projection Oscillator": "SELL"
+            },
+            "volume_strategies": {
+                "CMF": "HOLD",
+                "EMV": "HOLD",
+                "Force Index": "SELL",
+                "MFI": "SELL",
+                "NVI": "BUY",
+                "VWAP": "BUY"
+            }
+        }
+    },
+    "file_name": "crypto_trading_signals_debug_analysis.json"
+}
+```
