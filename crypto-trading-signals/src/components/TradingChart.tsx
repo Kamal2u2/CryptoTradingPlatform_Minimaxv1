@@ -43,6 +43,7 @@ interface TradingChartProps {
 
 const TradingChart: React.FC<TradingChartProps> = ({ data, results, isLoading, symbol, timeframe }) => {
   const chartRef = useRef<any>(null);
+  const previousChartData = useRef<any>(null);
 
   const resetZoom = () => {
     if (chartRef.current) {
@@ -50,6 +51,34 @@ const TradingChart: React.FC<TradingChartProps> = ({ data, results, isLoading, s
     }
   };
 
+  // Compare chart data to prevent unnecessary updates
+  const isDataIdentical = (newData: any, oldData: any) => {
+    if (!oldData) return false;
+    
+    // Compare datasets
+    if (!newData.datasets || !oldData.datasets) return false;
+    if (newData.datasets.length !== oldData.datasets.length) return false;
+    
+    for (let i = 0; i < newData.datasets.length; i++) {
+      const newDataset = newData.datasets[i];
+      const oldDataset = oldData.datasets[i];
+      
+      if (newDataset.label !== oldDataset.label) return false;
+      
+      // Compare data points
+      if (!newDataset.data || !oldDataset.data) return false;
+      if (newDataset.data.length !== oldDataset.data.length) return false;
+      
+      // Shallow comparison of data points
+      for (let j = 0; j < newDataset.data.length; j++) {
+        if (JSON.stringify(newDataset.data[j]) !== JSON.stringify(oldDataset.data[j])) {
+          return false;
+        }
+      }
+    }
+    
+    return true;
+  };
 
   const chartData = useMemo(() => {
     const priceData = data.closings.map((price, index) => ({
@@ -74,7 +103,7 @@ const TradingChart: React.FC<TradingChartProps> = ({ data, results, isLoading, s
     const buySignals = signalPoints.filter(point => point.signal.signal > 0);
     const sellSignals = signalPoints.filter(point => point.signal.signal < 0);
 
-    return {
+    const newChartData = {
       datasets: [
         // Clean price line only
         {
@@ -116,7 +145,66 @@ const TradingChart: React.FC<TradingChartProps> = ({ data, results, isLoading, s
         },
       ],
     };
-  }, [data, results, symbol, timeframe]);
+
+    // Only update if data is actually different
+    const shouldUpdate = !isDataIdentical(newChartData, previousChartData.current);
+    if (shouldUpdate) {
+      previousChartData.current = newChartData;
+    }
+    
+    return shouldUpdate ? newChartData : (previousChartData.current || newChartData);
+  }, [JSON.stringify(data.closings), JSON.stringify(data.timestamps), symbol, timeframe]);
+
+  // Effect to preserve zoom state during chart updates
+  useEffect(() => {
+    if (chartRef.current && previousChartData.current) {
+      const chart = chartRef.current;
+      // Get current zoom state before potential recreation
+      const currentZoom = chart.zoomPluginInstance ? {
+        scaleX: chart.scales.x?.startAngle,
+        scaleY: chart.scales.y?.startAngle,
+        panX: chart.scales.x?.min,
+        panY: chart.scales.y?.min,
+        zoomX: chart.zoomPluginInstance.zoomX,
+        zoomY: chart.zoomPluginInstance.zoomY
+      } : null;
+      
+      if (currentZoom) {
+        // Store zoom state for restoration after data update
+        chartRef.current._preservedZoomState = currentZoom;
+      }
+    }
+  }, [chartData]);
+
+  // Effect to restore zoom state after chart updates
+  useEffect(() => {
+    const restoreZoom = () => {
+      if (chartRef.current && chartRef.current._preservedZoomState) {
+        const chart = chartRef.current;
+        const zoomState = chartRef.current._preservedZoomState;
+        
+        try {
+          // Restore zoom state if chart supports it
+          if (chart.zoomPluginInstance && chart.scales) {
+            // Delay restoration to allow chart to fully update
+            setTimeout(() => {
+              try {
+                chart.restoreZoom();
+              } catch (error) {
+                console.log('Zoom restoration not available, manual reset required');
+              }
+            }, 100);
+          }
+        } catch (error) {
+          console.log('Could not restore zoom state:', error);
+        }
+      }
+    };
+
+    // Restore zoom after a short delay to ensure chart is ready
+    const timer = setTimeout(restoreZoom, 100);
+    return () => clearTimeout(timer);
+  }, [chartData]);
 
   const options = useMemo(() => ({
     responsive: true,
@@ -124,6 +212,9 @@ const TradingChart: React.FC<TradingChartProps> = ({ data, results, isLoading, s
     interaction: {
       mode: 'index' as const,
       intersect: false,
+    },
+    animation: {
+      duration: 0 // Disable animation to prevent chart reset
     },
     plugins: {
       legend: {
@@ -187,6 +278,12 @@ const TradingChart: React.FC<TradingChartProps> = ({ data, results, isLoading, s
           enabled: true,
           mode: 'xy' as const,
         },
+        limits: {
+          zoom: {
+            min: 0.1,
+            max: 10
+          }
+        }
       },
     },
     scales: {
@@ -283,6 +380,7 @@ const TradingChart: React.FC<TradingChartProps> = ({ data, results, isLoading, s
       <div className="p-6">
         <div className="h-[500px]">
           <Chart 
+            key={`${symbol}-${timeframe}-${JSON.stringify(data.closings).length}`} 
             ref={chartRef}
             type="line" 
             data={chartData as any} 
