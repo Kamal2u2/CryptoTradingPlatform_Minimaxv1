@@ -594,6 +594,8 @@ function App() {
               data={tradingData}
               results={tradingResults}
               isLoading={isLoading}
+              symbol={selectedSymbol}
+              timeframe={selectedTimeframe}
             />
           )}
 

@@ -5,14 +5,17 @@ import {
   LinearScale,
   PointElement,
   LineElement,
+  LineController,
   Title,
   Tooltip,
   Legend,
   TimeScale,
+  ScatterController,
 } from 'chart.js';
-import { Line } from 'react-chartjs-2';
+import { Chart } from 'react-chartjs-2';
 import 'chartjs-adapter-date-fns';
 import { type CombinedResults, type OHLCVData } from '../utils/tradingCalculations';
+import { getSignalHistory, type SignalHistoryEntry } from '../utils/tradingEnhancements';
 
 // Register Chart.js components
 ChartJS.register(
@@ -20,19 +23,23 @@ ChartJS.register(
   LinearScale,
   PointElement,
   LineElement,
+  LineController,
   Title,
   Tooltip,
   Legend,
-  TimeScale
+  TimeScale,
+  ScatterController
 );
 
 interface TradingChartProps {
   data: OHLCVData;
   results: CombinedResults;
   isLoading: boolean;
+  symbol: string;
+  timeframe: string;
 }
 
-const TradingChart: React.FC<TradingChartProps> = ({ data, results, isLoading }) => {
+const TradingChart: React.FC<TradingChartProps> = ({ data, results, isLoading, symbol, timeframe }) => {
   const chartData = useMemo(() => {
     const priceData = data.closings.map((price, index) => ({
       x: data.timestamps[index],
@@ -59,8 +66,36 @@ const TradingChart: React.FC<TradingChartProps> = ({ data, results, isLoading })
       y: hist,
     }));
 
+    // Get signal history for the current symbol and timeframe
+    const signalHistory = getSignalHistory();
+    const filteredSignals = signalHistory.filter(
+      signal => signal.symbol === symbol && signal.timeframe === timeframe
+    );
+
+    // Generate signal points (entry points)
+    const signalPoints = filteredSignals.map(signal => ({
+      x: signal.timestamp,
+      y: signal.entryPrice,
+      signal: signal,
+    }));
+
+    // Generate target points
+    const targetPoints = filteredSignals.map(signal => ({
+      x: signal.timestamp,
+      y: signal.target,
+      signal: signal,
+    }));
+
+    // Generate stop-loss points
+    const stopLossPoints = filteredSignals.map(signal => ({
+      x: signal.timestamp,
+      y: signal.stopLoss,
+      signal: signal,
+    }));
+
     return {
       datasets: [
+        // Main price line
         {
           label: 'Price',
           data: priceData,
@@ -70,6 +105,57 @@ const TradingChart: React.FC<TradingChartProps> = ({ data, results, isLoading })
           yAxisID: 'y',
           tension: 0.1,
         },
+        // Signal entry points
+        {
+          label: 'Signal Entry',
+          data: signalPoints,
+          type: 'scatter' as const,
+          backgroundColor: (context: any) => {
+            const signal = context.raw?.signal;
+            if (!signal) return '#6B7280';
+            return signal.signal > 0 ? '#10B981' : signal.signal < 0 ? '#EF4444' : '#F59E0B';
+          },
+          borderColor: (context: any) => {
+            const signal = context.raw?.signal;
+            if (!signal) return '#6B7280';
+            return signal.signal > 0 ? '#10B981' : signal.signal < 0 ? '#EF4444' : '#F59E0B';
+          },
+          borderWidth: 2,
+          pointRadius: 8,
+          pointHoverRadius: 10,
+          yAxisID: 'y',
+          showLine: false,
+        },
+        // Target points
+        {
+          label: 'Target',
+          data: targetPoints,
+          type: 'scatter' as const,
+          backgroundColor: '#22C55E',
+          borderColor: '#22C55E',
+          borderWidth: 1,
+          pointRadius: 6,
+          pointHoverRadius: 8,
+          pointStyle: 'triangle',
+          yAxisID: 'y',
+          showLine: false,
+        },
+        // Stop-loss points
+        {
+          label: 'Stop Loss',
+          data: stopLossPoints,
+          type: 'scatter' as const,
+          backgroundColor: '#EF4444',
+          borderColor: '#EF4444',
+          borderWidth: 1,
+          pointRadius: 6,
+          pointHoverRadius: 8,
+          pointStyle: 'triangle',
+          rotation: 180,
+          yAxisID: 'y',
+          showLine: false,
+        },
+        // Technical indicators
         {
           label: 'RSI',
           data: rsiData,
@@ -99,7 +185,7 @@ const TradingChart: React.FC<TradingChartProps> = ({ data, results, isLoading })
         },
       ],
     };
-  }, [data, results]);
+  }, [data, results, symbol, timeframe]);
 
   const options = {
     responsive: true,
@@ -132,6 +218,31 @@ const TradingChart: React.FC<TradingChartProps> = ({ data, results, isLoading })
             const label = context.dataset.label || '';
             const value = context.parsed.y;
             
+            // Handle signal point tooltips
+            if (label === 'Signal Entry' && context.raw?.signal) {
+              const signal = context.raw.signal;
+              return [
+                `${signal.signalText} Signal`,
+                `Entry: $${value.toFixed(2)}`,
+                `Confidence: ${signal.confidence.toFixed(1)}%`,
+                `Target: $${signal.target.toFixed(2)}`,
+                `Stop Loss: $${signal.stopLoss.toFixed(2)}`,
+                `R:R: 1:${signal.riskRewardRatio}`
+              ];
+            }
+            
+            // Handle target and stop-loss tooltips
+            if ((label === 'Target' || label === 'Stop Loss') && context.raw?.signal) {
+              const signal = context.raw.signal;
+              return [
+                `${label} - ${signal.signalText}`,
+                `${label}: $${value.toFixed(2)}`,
+                `Signal: ${signal.signalText}`,
+                `Confidence: ${signal.confidence.toFixed(1)}%`
+              ];
+            }
+            
+            // Handle regular chart data tooltips
             if (label === 'Price') {
               return `${label}: $${value.toFixed(2)}`;
             } else if (label === 'RSI') {
@@ -219,23 +330,35 @@ const TradingChart: React.FC<TradingChartProps> = ({ data, results, isLoading })
     <div className="bg-gray-800 rounded-lg border border-gray-700 overflow-hidden">
       <div className="px-6 py-4 bg-gray-750 border-b border-gray-700">
         <div className="flex items-center justify-between">
-          <h3 className="text-lg font-semibold text-white">Price Chart with Indicators</h3>
+          <h3 className="text-lg font-semibold text-white">Price Chart with Indicators & Signals</h3>
           <div className="flex items-center space-x-4 text-sm text-gray-400">
             <div className="flex items-center">
               <div className="w-3 h-3 bg-blue-500 rounded mr-2"></div>
               <span>Price</span>
             </div>
             <div className="flex items-center">
-              <div className="w-3 h-3 bg-green-500 rounded mr-2"></div>
+              <div className="w-3 h-3 bg-green-500 rounded-full mr-2"></div>
+              <span>Buy Signal</span>
+            </div>
+            <div className="flex items-center">
+              <div className="w-3 h-3 bg-red-500 rounded-full mr-2"></div>
+              <span>Sell Signal</span>
+            </div>
+            <div className="flex items-center">
+              <div className="w-3 h-3 bg-green-400 rounded mr-2" style={{clipPath: 'polygon(50% 0%, 0% 100%, 100% 100%)'}}></div>
+              <span>Target</span>
+            </div>
+            <div className="flex items-center">
+              <div className="w-3 h-3 bg-red-400 rounded mr-2" style={{clipPath: 'polygon(0% 0%, 100% 0%, 50% 100%)'}}></div>
+              <span>Stop Loss</span>
+            </div>
+            <div className="flex items-center">
+              <div className="w-3 h-3 bg-yellow-500 rounded mr-2"></div>
               <span>RSI</span>
             </div>
             <div className="flex items-center">
               <div className="w-3 h-3 bg-purple-500 rounded mr-2"></div>
               <span>MACD</span>
-            </div>
-            <div className="flex items-center">
-              <div className="w-3 h-3 bg-yellow-500 rounded mr-2"></div>
-              <span>Signal</span>
             </div>
           </div>
         </div>
@@ -243,7 +366,7 @@ const TradingChart: React.FC<TradingChartProps> = ({ data, results, isLoading })
       
       <div className="p-6">
         <div className="h-96">
-          <Line data={chartData} options={options} />
+          <Chart type="line" data={chartData as any} options={options} />
         </div>
       </div>
 
