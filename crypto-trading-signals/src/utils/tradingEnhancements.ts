@@ -347,9 +347,9 @@ export function calculateTimeframeOptimizedLevels(
   let target: number;
   let stopLoss: number;
   
-  if (signal === 1 || signal === 0.5) {
+  if (signal >= 0.5 || (signal > 0 && signal < 0.5)) {
     // BUY signal: Target above entry, Stop-loss below entry
-    const adjustedStopLossPercent = signal === 0.5 ? stopLossPercent * 0.9 : stopLossPercent;
+    const adjustedStopLossPercent = signal < 0.5 ? stopLossPercent * 0.9 : stopLossPercent;
     const stopLossDistance = currentPrice * (adjustedStopLossPercent / 100) * signalStrengthMultiplier;
     
     // Calculate target to maintain the user's selected R:R ratio
@@ -357,9 +357,18 @@ export function calculateTimeframeOptimizedLevels(
     
     stopLoss = currentPrice - stopLossDistance;
     target = currentPrice + targetDistance;
-  } else if (signal === -1 || signal === -0.5) {
+    
+    console.log(`🟢 BUY Signal Logic:`, {
+      signal,
+      entry: currentPrice,
+      target: target.toFixed(2),
+      stopLoss: stopLoss.toFixed(2),
+      targetAboveEntry: target > currentPrice,
+      stopBelowEntry: stopLoss < currentPrice
+    });
+  } else if (signal <= -0.5 || (signal < 0 && signal > -0.5)) {
     // SELL signal: Target below entry, Stop-loss above entry
-    const adjustedStopLossPercent = signal === -0.5 ? stopLossPercent * 0.9 : stopLossPercent;
+    const adjustedStopLossPercent = signal > -0.5 ? stopLossPercent * 0.9 : stopLossPercent;
     const stopLossDistance = currentPrice * (adjustedStopLossPercent / 100) * signalStrengthMultiplier;
     
     // Calculate target to maintain the user's selected R:R ratio
@@ -367,6 +376,15 @@ export function calculateTimeframeOptimizedLevels(
     
     stopLoss = currentPrice + stopLossDistance;
     target = currentPrice - targetDistance;
+    
+    console.log(`🔴 SELL Signal Logic:`, {
+      signal,
+      entry: currentPrice,
+      target: target.toFixed(2),
+      stopLoss: stopLoss.toFixed(2),
+      targetBelowEntry: target < currentPrice,
+      stopAboveEntry: stopLoss > currentPrice
+    });
   } else {
     // HOLD signal: Conservative approach
     const conservativeTargetPercent = targetPercent * 0.7;
@@ -381,7 +399,22 @@ export function calculateTimeframeOptimizedLevels(
     const rewardDistance = Math.abs(target - currentPrice);
     const riskDistance = Math.abs(currentPrice - stopLoss);
     if (riskDistance === 0) return userSelectedRR; // Avoid division by zero
-    return rewardDistance / riskDistance;
+    
+    const calculatedRR = rewardDistance / riskDistance;
+    
+    // Debug logging for R:R calculation
+    console.log(`📊 R:R Calculation Debug:`, {
+      userSelectedRR,
+      entry: currentPrice,
+      target: target.toFixed(2),
+      stopLoss: stopLoss.toFixed(2),
+      rewardDistance: rewardDistance.toFixed(2),
+      riskDistance: riskDistance.toFixed(2),
+      calculatedRR: calculatedRR.toFixed(2),
+      signal
+    });
+    
+    return calculatedRR;
   })();
 
   return {

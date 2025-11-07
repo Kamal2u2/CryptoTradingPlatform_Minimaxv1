@@ -258,13 +258,15 @@ export class ProfessionalSignalManager {
     signal.highestPrice = Math.max(signal.highestPrice || 0, price);
     signal.lowestPrice = Math.min(signal.lowestPrice || 0, price);
     
-    // Calculate peak performance
+    // Calculate peak performance and current P&L
     if (signal.signal === 1) { // BUY signal
       signal.peakGain = Math.max(signal.peakGain || 0, price - signal.entryPrice);
       signal.maxLoss = Math.min(signal.maxLoss || 0, price - signal.entryPrice);
+      signal.profitLoss = price - signal.entryPrice; // Current P&L for BUY
     } else if (signal.signal === -1) { // SELL signal
       signal.peakGain = Math.max(signal.peakGain || 0, signal.entryPrice - price);
       signal.maxLoss = Math.min(signal.maxLoss || 0, signal.entryPrice - price);
+      signal.profitLoss = signal.entryPrice - price; // Current P&L for SELL
     }
     
     // Debug logging for price changes and P&L validation
@@ -278,6 +280,7 @@ export class ProfessionalSignalManager {
         entry: signal.entryPrice.toFixed(2),
         current: price.toFixed(2),
         expectedPL: expectedPL.toFixed(2),
+        calculatedPL: signal.profitLoss?.toFixed(2),
         direction: signal.signal === 1 ? 'BUY' : 'SELL',
         target: signal.target.toFixed(2),
         stop: signal.stopLoss.toFixed(2)

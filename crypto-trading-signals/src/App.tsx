@@ -441,6 +441,14 @@ function App() {
     setLastSignalId(signalId);
 
     // Calculate timeframe-optimized trading levels
+    console.log(`🎯 Signal Generation Debug:`, {
+      rawSignal: results.currentSignal.signal,
+      signalText: results.currentSignal.signalText,
+      confidence: confidence,
+      currentPrice: results.currentPrice,
+      timeframe: data.timeframe
+    });
+    
     const optimizedLevels = calculateTimeframeOptimizedLevels(
       results.currentPrice,
       data.highs,
@@ -451,6 +459,15 @@ function App() {
       confidence,
       2.5 // Default R:R ratio
     );
+    
+    console.log(`📊 Calculated Levels:`, {
+      entryPrice: optimizedLevels.entryPrice,
+      target: optimizedLevels.target,
+      stopLoss: optimizedLevels.stopLoss,
+      riskRewardRatio: optimizedLevels.riskRewardRatio,
+      targetPercent: optimizedLevels.targetPercent,
+      stopLossPercent: optimizedLevels.stopLossPercent
+    });
 
     // Create signal entry for tracking
     const signalEntry: SignalHistoryEntry = {

@@ -34,46 +34,12 @@ const ProfessionalSignalDashboard: React.FC<ProfessionalSignalDashboardProps> = 
     return () => clearInterval(interval);
   }, []);
 
-  // Validate and fix saved signals with incorrect target/stop placements
+  // Signal validation is now handled in tradingEnhancements.ts during initial calculation
+  // This prevents double-calculation and ensures consistent logic
   const validateAndFixSavedSignals = () => {
-    const allSignals = professionalSignalManager.getAllSignals();
-    let fixedCount = 0;
-    
-    allSignals.forEach(signal => {
-      let needsFix = false;
-      let correctedTarget = signal.target;
-      let correctedStop = signal.stopLoss;
-      
-      // Check BUY signals: Target should be above entry, Stop should be below
-      if (signal.signal === 1) {
-        if (signal.target <= signal.entryPrice || signal.stopLoss >= signal.entryPrice) {
-          needsFix = true;
-          const riskAmount = Math.abs(signal.entryPrice * 0.02); // 2% default risk
-          correctedStop = signal.entryPrice - riskAmount;
-          correctedTarget = signal.entryPrice + (riskAmount * signal.riskRewardRatio);
-        }
-      }
-      // Check SELL signals: Target should be below entry, Stop should be above
-      else if (signal.signal === -1) {
-        if (signal.target >= signal.entryPrice || signal.stopLoss <= signal.entryPrice) {
-          needsFix = true;
-          const riskAmount = Math.abs(signal.entryPrice * 0.02); // 2% default risk
-          correctedStop = signal.entryPrice + riskAmount;
-          correctedTarget = signal.entryPrice - (riskAmount * signal.riskRewardRatio);
-        }
-      }
-      
-      // Apply fixes if needed
-      if (needsFix) {
-        professionalSignalManager.updateSignalLevels(signal.id, correctedTarget, correctedStop);
-        fixedCount++;
-        console.log(`🔧 Fixed signal ${signal.id}: ${signal.signalText} - Target/Stop corrected`);
-      }
-    });
-    
-    if (fixedCount > 0) {
-      console.log(`✅ Fixed ${fixedCount} signals with incorrect target/stop placements`);
-    }
+    // Signals are now calculated correctly in the core system
+    // No need for post-processing fixes that could override proper calculations
+    console.log('✅ Signal validation handled in core calculation system');
   };
 
   const updateSignals = () => {
