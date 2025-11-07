@@ -3,80 +3,17 @@
     "Coordinator": {
       "1": {
         "id": "1",
-        "content": "Fix Signal Generation Issues - Critical Parity Verification",
-        "details": "1. Add missing 'Momentum Strategy' from original repository. 2. Verify all default parameters match exactly (AO: fast=5/slow=34, Ichimoku: 9/26/52, KDJ: 9/3, MACD: 12/26/9, Stochastic: 14/3, PSAR: 0.02/0.2). 3. Optimize parameters for short-term trading (1m, 5m, 15m timeframes). 4. Ensure exact -1/0/1 signal format output.",
-        "status": "completed",
+        "content": "Create clean, simple price chart with signal plotting",
+        "details": "1. Remove all technical indicator lines (RSI, MACD) from chart. 2. Keep only price line + signal markers. 3. Implement exact timestamp signal plotting. 4. Add visual feedback to show price movement after signals. 5. Make chart responsive to timeframe changes. 6. Improve readability and reduce visual clutter.",
+        "status": "pending",
         "priority": "high"
       },
       "2": {
         "id": "2",
-        "content": "Implement ALL 9 Momentum Indicators from Original Repository",
-        "details": "Add missing momentum indicators: Awesome Oscillator (AO), Chaikin Oscillator (CMO), Ichimoku Cloud, Percentage Price Oscillator (PPO), Percentage Volume Oscillator (PVO), Price Rate of Change (ROC), Stochastic Oscillator (STOCH), Williams %R. Each with proper calculation parameters and signal interpretation.",
-        "status": "completed",
-        "priority": "high"
-      },
-      "3": {
-        "id": "3",
-        "content": "Implement ALL 11 Volatility Indicators from Original Repository",
-        "details": "Add missing volatility indicators: Acceleration Bands (AB), Bollinger Bands (BB), Bollinger Bands Width (BBW), Chandelier Exit (CE), Donchian Channel (DC), Keltner Channel (KC), Moving Standard Deviation (MSTD), Projection Oscillator (PO), True Range (TR), Ulcer Index (UI). Each with proper threshold levels and volatility measurements.",
-        "status": "completed",
-        "priority": "high"
-      },
-      "4": {
-        "id": "4",
-        "content": "Implement ALL 9 Volume Indicators from Original Repository",
-        "details": "Add missing volume indicators: Accumulation Distribution (AD), Chaikin Money Flow (CMF), Ease of Movement (EMV), Force Index (FI), Money Flow Index (MFI), Negative Volume Index (NVI), On Balance Volume (OBV), Volume Price Trend (VPT), Volume Weighted Average Price (VWAP). Each with volume-based calculations and confirmation signals.",
-        "status": "completed",
-        "priority": "high"
-      },
-      "5": {
-        "id": "5",
-        "content": "Implement ALL 28 Trading Strategies from Original Repository",
-        "details": "Add ALL missing strategies: Trend Strategies (APO, Aroon, BOP, CFO, KDJ, MACD, PSAR, Typical Price, VWMA, Vortex), Momentum Strategies (Momentum, AO, Ichimoku, RSI2, Stochastic, Williams %R), Volatility Strategies (Acceleration Bands, Bollinger Bands, Projection Oscillator), Volume Strategies (CMF, EMV, FI, MFI, NVI, VWAP). Each outputs -1 (SELL), 0 (HOLD), 1 (BUY) format exactly like original.",
-        "status": "completed",
-        "priority": "high"
-      },
-      "6": {
-        "id": "6",
-        "content": "Implement Complete Multi-Timeframe Support",
-        "details": "Add support for all timeframes from original repo: 1m, 5m, 15m, 30m, 1h, 4h, 1d, 3d, 1w. Each timeframe should have independent indicator calculations and strategy signals. Historical data fetching for proper backtesting and analysis.",
-        "status": "completed",
-        "priority": "high"
-      },
-      "7": {
-        "id": "7",
-        "content": "Implement Comprehensive Trading Pairs Support",
-        "details": "Expand beyond current 5 pairs to support all ccxt-compatible exchanges and trading pairs. Add symbol search, pair categorization (Major, Altcoin, DeFi, etc.), and dynamic pair loading from exchanges.",
-        "status": "completed",
-        "priority": "medium"
-      },
-      "8": {
-        "id": "8",
-        "content": "Build Complete MCP Server Integration",
-        "details": "Integrate the actual MCP server logic from the original repository. Implement all indicator calculation functions, strategy logic, and data fetching methods exactly as designed in the original codebase. Use the same mathematical formulas and parameters.",
-        "status": "completed",
-        "priority": "high"
-      },
-      "9": {
-        "id": "9",
-        "content": "Preserve and Enhance User's Phase 1 Features",
-        "details": "Keep all existing Phase 1 enhancements (ATR-based target/stop-loss, signal history tracking, notifications, confidence thresholds, hotkey support) while integrating them with all new indicators and strategies. Ensure zero regression on existing functionality.",
-        "status": "completed",
-        "priority": "high"
-      },
-      "10": {
-        "id": "10",
-        "content": "Create Professional Multi-Indicator Dashboard",
-        "details": "Build comprehensive dashboard showing all 50+ indicators simultaneously with: Individual indicator cards, signal strength rankings, combined strategy consensus, indicator grouping by category (Trend/Momentum/Volatility/Volume), sortable and filterable views.",
+        "content": "Deploy and test the simplified chart",
+        "details": "1. Build and deploy the updated application. 2. Test signal timing accuracy. 3. Verify responsiveness to timeframe changes. 4. Confirm visual clarity and readability.",
         "status": "pending",
-        "priority": "medium"
-      },
-      "11": {
-        "id": "11",
-        "content": "Implement Advanced Strategy Backtesting",
-        "details": "Add strategy performance analysis: Historical win rates for each strategy, maximum drawdown calculations, profit/loss tracking, strategy comparison tools, performance metrics dashboard with charts and statistics.",
-        "status": "pending",
-        "priority": "low"
+        "priority": "high"
       }
     }
   }
