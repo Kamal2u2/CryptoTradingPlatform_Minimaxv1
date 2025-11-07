@@ -47,6 +47,7 @@ const EnhancedSignalDisplay: React.FC<EnhancedSignalDisplayProps> = ({
   const [positionSize, setPositionSize] = useState<PositionSize>('moderate');
   const [tradingLevels, setTradingLevels] = useState<any>(null);
   const [notificationSettings, setNotificationSettings] = useState(getNotificationSettings());
+  const [signalTaken, setSignalTaken] = useState<boolean>(false);
 
   const { 
     currentSignal, 
@@ -169,16 +170,21 @@ const EnhancedSignalDisplay: React.FC<EnhancedSignalDisplayProps> = ({
     initNotifications();
   }, []);
 
+  // Reset signal taken state when signal changes
+  useEffect(() => {
+    setSignalTaken(false);
+  }, [currentSignal.signal, symbol, timeframe]);
+
   // Register hotkeys
   useEffect(() => {
     hotkeyManager.registerHotkey('t', () => {
-      if (tradingLevels && currentSignal.signal !== 0) {
+      if (tradingLevels && currentSignal.signal !== 0 && !signalTaken) {
         handleSignalAction('taken');
       }
     });
     
     hotkeyManager.registerHotkey('i', () => {
-      if (tradingLevels && currentSignal.signal !== 0) {
+      if (tradingLevels && currentSignal.signal !== 0 && !signalTaken) {
         handleSignalAction('ignored');
       }
     });
@@ -186,7 +192,7 @@ const EnhancedSignalDisplay: React.FC<EnhancedSignalDisplayProps> = ({
     return () => {
       hotkeyManager.cleanup();
     };
-  }, [tradingLevels, currentSignal.signal]);
+  }, [tradingLevels, currentSignal.signal, signalTaken]);
 
   const getSignalIcon = (signal: number) => {
     if (signal === 1) return <TrendingUp className="w-6 h-6" />;
@@ -204,6 +210,12 @@ const EnhancedSignalDisplay: React.FC<EnhancedSignalDisplayProps> = ({
     if (!tradingLevels || currentSignal.signal === 0) return;
 
     if (action === 'taken') {
+      // Prevent duplicate signal creation
+      if (signalTaken) {
+        console.log('⚠️ Signal already taken, preventing duplicate creation');
+        return;
+      }
+
       // Add signal to Professional Signal Monitoring System
       const signalId = professionalSignalManager.addSignal({
         symbol,
@@ -219,6 +231,9 @@ const EnhancedSignalDisplay: React.FC<EnhancedSignalDisplayProps> = ({
       });
 
       console.log(`Signal saved to monitoring system: ${signalId}`);
+      
+      // Mark signal as taken to prevent duplicates
+      setSignalTaken(true);
       
       // Show success notification
       showBrowserNotification('Signal Saved', `${currentSignal.signalText} signal saved to monitoring system`);
@@ -354,15 +369,15 @@ const EnhancedSignalDisplay: React.FC<EnhancedSignalDisplayProps> = ({
             <div className="mt-4 grid grid-cols-2 gap-3">
               <button
                 onClick={() => handleSignalAction('taken')}
-                disabled={currentSignal.signal === 0}
+                disabled={currentSignal.signal === 0 || signalTaken}
                 className="flex items-center justify-center space-x-2 bg-green-600 hover:bg-green-700 disabled:bg-gray-600 disabled:cursor-not-allowed text-white px-4 py-3 rounded-lg transition-colors"
               >
                 <Target className="w-4 h-4" />
-                <span className="font-medium">Take Trade (T)</span>
+                <span className="font-medium">{signalTaken ? 'Trade Taken' : 'Take Trade (T)'}</span>
               </button>
               <button
                 onClick={() => handleSignalAction('ignored')}
-                disabled={currentSignal.signal === 0}
+                disabled={currentSignal.signal === 0 || signalTaken}
                 className="flex items-center justify-center space-x-2 bg-gray-600 hover:bg-gray-700 disabled:bg-gray-600 disabled:cursor-not-allowed text-white px-4 py-3 rounded-lg transition-colors"
               >
                 <Shield className="w-4 h-4" />
