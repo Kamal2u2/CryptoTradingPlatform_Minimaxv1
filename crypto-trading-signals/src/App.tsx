@@ -379,7 +379,7 @@ function App() {
   // Register hotkeys
   useEffect(() => {
     hotkeyManager.registerHotkey(' ', () => {
-      window.location.reload();
+      generateTradingData();
     });
 
     return () => {
@@ -588,7 +588,7 @@ function App() {
         onTimeframeChange={setSelectedTimeframe}
         symbols={SUPPORTED_SYMBOLS}
         timeframes={SUPPORTED_TIMEFRAMES}
-        onRefresh={() => window.location.reload()}
+        onRefresh={generateTradingData}
       />
 
       {/* Real-time Data Alert */}
