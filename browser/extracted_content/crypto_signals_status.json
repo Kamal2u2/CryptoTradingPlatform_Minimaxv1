@@ -1,0 +1,30 @@
+📄 Extracted from page: crypto-trading-signals
+URL: https://73q1vv9qntw4.space.minimax.io/
+
+Extracted content:
+```json
+{
+  "title": "crypto-trading-signals",
+  "url": "https://73q1vv9qntw4.space.minimax.io/",
+  "summary": "The page presents a crypto trading signal platform providing real-time data from Kraken. It features a main trading signal for AVAX/USDT (1H HOLD), a 'Professional Signal Monitoring System' showing two active signals (BUY BNB/USDT 15M and SELL AVAX/USDT 4H) with high confidence, and a 'Zoomable Price Chart' that renders data but not signals. The platform also includes numerous technical indicators, trading strategies, and signal history/performance tracking. The overall consensus for current strategies on AVAX/USDT is 'STRONG BUY'.",
+  "key_points": [
+    "**Currently Shown Signals:**",
+    "- **Main Trading Signal (AVAX/USDT • 1H):** HOLD (Enhanced Confidence Signal).",
+    "- **Professional Signal Monitor:** Two active signals are shown:",
+    "  - BUY • BNB/USDT 15M (Dynamic Risk Management), Confidence: 94.2%.",
+    "  - SELL • AVAX/USDT 4H (Precision Entry System), Confidence: 84.8%.",
+    "- **Classic Signal Display:** HOLD.",
+    "**Signal Status and Confidence:**",
+    "- **AVAX/USDT • 1H HOLD:** Confidence is 50.0% (LOW).",
+    "- **BNB/USDT 15M BUY:** Status is ACTIVE, Confidence is 94.2%.",
+    "- **AVAX/USDT 4H SELL:** Status is ACTIVE, Confidence is 84.8%.",
+    "- No observed changes in status or confidence from a static page; values are reported as currently displayed.",
+    "**Chart Rendering Status:**",
+    "- The 'Zoomable Price Chart with Signal History' shows 'Data: ✅Signals: ❌'. This indicates that price data is successfully loaded and rendering, but signal markers are not currently being displayed on the chart.",
+    "**New Signals Generated:**",
+    "- The 'Professional Signal Monitor' section displays recently generated active signals with timestamps from Nov 7, 09:41 PM (BNB/USDT) and Nov 7, 09:38 PM (AVAX/USDT). These are the most recent signals observed."
+  ],
+  "relevant_links": [],
+  "file_name": "crypto_signals_status.json"
+}
+```

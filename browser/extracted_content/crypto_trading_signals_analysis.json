@@ -1,0 +1,19 @@
+📄 Extracted from page: crypto-trading-signals
+URL: https://73q1vv9qntw4.space.minimax.io/
+
+Extracted content:
+```json
+{
+  "title": "crypto-trading-signals",
+  "url": "https://73q1vv9qntw4.space.minimax.io/",
+  "summary": "The page displays a live crypto trading platform integrated with Kraken data, offering 53 technical indicators and 24 trading strategies. It provides real-time trading signals (e.g., HOLD for AVAX/USDT) with confidence levels, entry/target/stop loss prices, and risk-reward ratios. The platform features a professional signal monitoring system, a zoomable price chart (though without active signal markers currently), and a comprehensive indicator dashboard. It highlights real-time data, signal tracking, smart notifications, and hotkey support for live trading.",
+  "key_points": [
+    "1) The chart symbol currently displayed is AVAX/USDT, as indicated in the 'Trading Signal & Levels', 'Signal Frequency Monitor', and 'Market Information' sections.",
+    "2) No signal markers are visible on the zoomable price chart, as explicitly stated by 'Signals: ❌' under the 'Zoomable Price Chart with Signal History' section.",
+    "3) The main trading signal shown is 'HOLD' for AVAX/USDT (1H timeframe). Additionally, the 'Professional Signal Monitor' lists an 'ACTIVE SELL' signal for AVAX/USDT (4H timeframe, 'Precision Entry System').",
+    "4) Yes, the AVAX/USDT selection persisted after refresh. 'Avalanche (AVAX)' is shown as the selected cryptocurrency in the 'Settings' section, and 'AVAX/USDT' is consistently displayed across the trading signal and market information areas."
+  ],
+  "relevant_links": [],
+  "file_name": "crypto_trading_signals_analysis.json"
+}
+```

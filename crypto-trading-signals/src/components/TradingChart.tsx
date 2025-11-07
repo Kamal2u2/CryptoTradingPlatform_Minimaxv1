@@ -50,20 +50,42 @@ const TradingChart: React.FC<TradingChartProps> = ({ data, results, isLoading, s
     }
   };
 
+  // Track signal changes to force chart updates
+  const [signalVersion, setSignalVersion] = React.useState(0);
+  
+  // Update signal version when signal history changes
+  React.useEffect(() => {
+    const updateSignalVersion = () => {
+      setSignalVersion(prev => prev + 1);
+    };
+    
+    // Listen for signal storage changes
+    const handleStorageChange = (e: StorageEvent) => {
+      if (e.key === 'cryptoTradingSignals_history') {
+        updateSignalVersion();
+      }
+    };
+    
+    // Listen for custom signal events
+    window.addEventListener('signalUpdated', updateSignalVersion);
+    window.addEventListener('signalAdded', updateSignalVersion);
+    window.addEventListener('signalRemoved', updateSignalVersion);
+    
+    // Also poll for changes every 2 seconds as fallback
+    const pollInterval = setInterval(() => {
+      setSignalVersion(prev => prev + 1);
+    }, 2000);
+    
+    return () => {
+      window.removeEventListener('signalUpdated', updateSignalVersion);
+      window.removeEventListener('signalAdded', updateSignalVersion);
+      window.removeEventListener('signalRemoved', updateSignalVersion);
+      clearInterval(pollInterval);
+    };
+  }, []);
+
   const chartData = useMemo(() => {
-    // Ensure we have valid data
-    if (!data || !data.closings || !data.timestamps || data.closings.length === 0) {
-      return {
-        datasets: []
-      };
-    }
-
-    const priceData = data.closings.map((price, index) => ({
-      x: data.timestamps[index],
-      y: price,
-    }));
-
-    // Get signal history for the current symbol and timeframe
+    // Always get fresh signal history
     const signalHistory = getSignalHistory();
     const filteredSignals = signalHistory.filter(
       signal => signal.symbol === symbol && signal.timeframe === timeframe
@@ -79,6 +101,14 @@ const TradingChart: React.FC<TradingChartProps> = ({ data, results, isLoading, s
     // Separate buy and sell signals for better visual distinction
     const buySignals = signalPoints.filter(point => point.signal.signal > 0);
     const sellSignals = signalPoints.filter(point => point.signal.signal < 0);
+
+    // Create price data only if we have valid data
+    const priceData = data && data.closings && data.timestamps && data.closings.length > 0 
+      ? data.closings.map((price, index) => ({
+          x: data.timestamps[index],
+          y: price,
+        }))
+      : [];
 
     return {
       datasets: [
@@ -122,7 +152,7 @@ const TradingChart: React.FC<TradingChartProps> = ({ data, results, isLoading, s
         },
       ],
     };
-  }, [symbol, timeframe, data.closings?.length, data.timestamps?.length]);
+  }, [symbol, timeframe, signalVersion, data.closings?.length, data.timestamps?.length]);
 
   // Force chart update when data changes
   useEffect(() => {
@@ -264,7 +294,11 @@ const TradingChart: React.FC<TradingChartProps> = ({ data, results, isLoading, s
     },
   }), []); // Empty dependency array to prevent options recreation
 
-  if (isLoading) {
+  // Always show chart, even if data is loading - this ensures signals are visible
+  const hasData = data && data.closings && data.timestamps && data.closings.length > 0;
+  const hasSignals = getSignalHistory().filter(signal => signal.symbol === symbol && signal.timeframe === timeframe).length > 0;
+
+  if (isLoading && !hasSignals) {
     return (
       <div className="bg-gray-800 rounded-lg border border-gray-700 p-6">
         <div className="flex items-center justify-center h-96">
@@ -310,7 +344,7 @@ const TradingChart: React.FC<TradingChartProps> = ({ data, results, isLoading, s
       </div>
       
       <div className="p-6">
-        <div className="h-[500px]">
+        <div className="h-[500px] relative">
           <Chart 
             key={`trading-chart-${symbol}-${timeframe}`} 
             ref={chartRef}
@@ -318,6 +352,27 @@ const TradingChart: React.FC<TradingChartProps> = ({ data, results, isLoading, s
             data={chartData as any} 
             options={options} 
           />
+          
+          {/* Show loading indicator if data is not available but signals exist */}
+          {(!hasData && hasSignals) && (
+            <div className="absolute inset-0 flex items-center justify-center bg-gray-800 bg-opacity-50 rounded">
+              <div className="text-center">
+                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-400 mx-auto mb-2"></div>
+                <div className="text-sm text-gray-400">
+                  Loading price data...
+                  <br />
+                  <span className="text-xs">Signals are available and will display once data loads</span>
+                </div>
+              </div>
+            </div>
+          )}
+          
+          {/* Debug info - remove in production */}
+          <div className="absolute top-2 right-2 bg-gray-900 bg-opacity-75 rounded p-2 text-xs text-gray-400">
+            <div>Data: {hasData ? '✅' : '❌'}</div>
+            <div>Signals: {hasSignals ? '✅' : '❌'}</div>
+            <div>Version: {signalVersion}</div>
+          </div>
         </div>
       </div>
 

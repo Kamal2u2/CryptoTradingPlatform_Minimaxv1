@@ -1,0 +1,43 @@
+📄 Extracted from page: crypto-trading-signals-working-chart
+URL: https://iqyb7qeirodx.space.minimax.io/
+
+Extracted content:
+```json
+{
+  "title": "crypto-trading-signals-working-chart",
+  "url": "https://iqyb7qeirodx.space.minimax.io/",
+  "summary": "The page displays a live cryptocurrency trading signal for BTC/USDT based on Kraken data, currently indicating a 'HOLD' position. It provides detailed trading levels such as entry, target, and stop loss prices, along with confidence levels, risk-reward ratios, and various market metrics. The platform utilizes multiple technical indicators and trading strategies to generate these signals, updated in real-time.",
+  "key_points": [
+    {
+      "signal_type": "HOLD",
+      "cryptocurrency_pair": "BTC/USDT",
+      "timeframe": "1 Hour",
+      "confidence": {
+        "value": "50.0%",
+        "level": "LOW",
+        "description": "Enhanced Confidence Signal"
+      },
+      "entry_price": "$103,404.00",
+      "target_price": "$105,358.34",
+      "stop_loss": "$101,914.98",
+      "risk_reward_ratio": "1:1.5 (Selected: 1:2.5)",
+      "trade_calculations": {
+        "ATR_14": "3102.1200",
+        "risk_amount": "$1,489.02",
+        "reward_amount": "$1,954.34",
+        "potential_profit": "$465.32"
+      },
+      "current_market_data": {
+        "current_price": "$103,404.00",
+        "24h_change": "-$310.600000 (-0.30%)",
+        "to_target": "1.89%",
+        "to_stop": "1.44%"
+      },
+      "data_source": "Kraken Live",
+      "last_update": "9:24:09 PM"
+    }
+  ],
+  "relevant_links": [],
+  "file_name": "crypto_trading_signal.json"
+}
+```

@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { CheckCircle, XCircle, Clock, TrendingUp, TrendingDown, Activity, AlertCircle, Target, Shield } from 'lucide-react';
 import { professionalSignalManager, ProfessionalSignalEntry } from '../utils/professionalSignalMonitoring';
-import { calculateTimeframeOptimizedLevels } from '../utils/tradingEnhancements';
+import { calculateTimeframeOptimizedLevels, saveSignalToHistory } from '../utils/tradingEnhancements';
 
 interface ProfessionalSignalDashboardProps {
   onSignalUpdate?: () => void;
@@ -166,6 +166,7 @@ const ProfessionalSignalDashboard: React.FC<ProfessionalSignalDashboardProps> = 
 
   // Demo function to create professional signal with timeframe optimization
   const createDemoSignal = () => {
+    console.log('🚀 createDemoSignal function called');
     const symbols = ['BTC/USDT', 'ETH/USDT', 'BNB/USDT', 'ADA/USDT', 'DOT/USDT', 'SOL/USDT', 'AVAX/USDT', 'MATIC/USDT'];
     const timeframes = ['1m', '5m', '15m', '1h', '4h', '1d'];
     const signalTypes = [1, -1] as const;
@@ -221,6 +222,34 @@ const ProfessionalSignalDashboard: React.FC<ProfessionalSignalDashboardProps> = 
       riskRewardRatio: optimizedLevels.riskRewardRatio,
       strategy
     });
+
+    // CRITICAL FIX: Also save to Signal History System for Chart.js visualization
+    // This ensures signals appear on the chart as markers
+    try {
+      const signalHistoryEntry = {
+        id: signalId,
+        timestamp: Date.now(),
+        symbol,
+        timeframe,
+        signal: signal as -1 | -0.5 | 0 | 0.5 | 1,
+        signalText: (signal === 1 ? 'BUY' : 'SELL') as 'SELL' | 'HOLD' | 'BUY' | 'BUY*' | 'SELL*',
+        confidence,
+        entryPrice: optimizedLevels.entryPrice,
+        target: optimizedLevels.target,
+        stopLoss: optimizedLevels.stopLoss,
+        riskRewardRatio: optimizedLevels.riskRewardRatio as 2 | 2.5 | 3,
+        strategy: 'Combined' as const
+      };
+      
+      saveSignalToHistory(signalHistoryEntry);
+      console.log(`📊 Signal saved to Chart History: ${symbol} ${timeframe} ${signal === 1 ? 'BUY' : 'SELL'} @ ${formatPrice(optimizedLevels.entryPrice)}`);
+      
+      // Dispatch custom event to trigger chart update
+      window.dispatchEvent(new CustomEvent('signalAdded', { detail: signalHistoryEntry }));
+      console.log('✅ Custom event dispatched for signal update');
+    } catch (error) {
+      console.error('❌ Failed to save signal to Chart History:', error);
+    }
     
     updateSignals();
     updateStats();

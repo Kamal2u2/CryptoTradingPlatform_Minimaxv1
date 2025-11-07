@@ -543,6 +543,11 @@ export function saveSignalToHistory(entry: SignalHistoryEntry): void {
     const existingHistory = getSignalHistory();
     const updatedHistory = [entry, ...existingHistory].slice(0, 100); // Keep last 100 signals
     localStorage.setItem(SIGNAL_HISTORY_KEY, JSON.stringify(updatedHistory));
+    
+    // Dispatch custom event to notify chart of signal changes
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('signalAdded', { detail: entry }));
+    }
   } catch (error) {
     console.warn('Failed to save signal to history:', error);
   }
@@ -568,6 +573,11 @@ export function updateSignalAction(
       entry.id === signalId ? { ...entry, action } : entry
     );
     localStorage.setItem(SIGNAL_HISTORY_KEY, JSON.stringify(updatedHistory));
+    
+    // Dispatch custom event to notify chart of signal changes
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('signalUpdated', { detail: { signalId, action } }));
+    }
   } catch (error) {
     console.warn('Failed to update signal action:', error);
   }
@@ -584,6 +594,11 @@ export function updateSignalOutcome(
       entry.id === signalId ? { ...entry, outcome, profitLoss } : entry
     );
     localStorage.setItem(SIGNAL_HISTORY_KEY, JSON.stringify(updatedHistory));
+    
+    // Dispatch custom event to notify chart of signal changes
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('signalUpdated', { detail: { signalId, outcome, profitLoss } }));
+    }
   } catch (error) {
     console.warn('Failed to update signal outcome:', error);
   }

@@ -3,17 +3,24 @@
     "Coordinator": {
       "1": {
         "id": "1",
-        "content": "Create clean, simple price chart with signal plotting",
-        "details": "1. Remove all technical indicator lines (RSI, MACD) from chart. 2. Keep only price line + signal markers. 3. Implement exact timestamp signal plotting. 4. Add visual feedback to show price movement after signals. 5. Make chart responsive to timeframe changes. 6. Improve readability and reduce visual clutter.",
+        "content": "Resolve signal persistence issue across page reloads",
+        "details": "User reported that signals disappear after webpage reload and wanted them to persist. Implemented dual-storage system to save signals to both Professional Signal Manager and Signal History System for chart display. Added event-driven updates and robust error handling.",
         "status": "completed",
         "priority": "high"
       },
       "2": {
         "id": "2",
-        "content": "Deploy and test the simplified chart",
-        "details": "1. Build and deploy the updated application. 2. Test signal timing accuracy. 3. Verify responsiveness to timeframe changes. 4. Confirm visual clarity and readability.",
+        "content": "Fix Chart.js signal marker visualization",
+        "details": "While signal persistence is working, signal markers are not displaying as green/red dots on the Chart.js canvas. Need to resolve the disconnect between the Chart.js rendering system and the signal data pipeline.",
         "status": "in_progress",
-        "priority": "high"
+        "priority": "medium"
+      },
+      "3": {
+        "id": "3",
+        "content": "Implement comprehensive testing for the signal system",
+        "details": "Create automated tests to verify signal persistence, chart visualization, and real-time updates work correctly across different scenarios and page reloads.",
+        "status": "pending",
+        "priority": "low"
       }
     }
   }
