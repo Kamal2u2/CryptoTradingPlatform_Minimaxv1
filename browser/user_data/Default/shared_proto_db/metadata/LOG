@@ -1,3 +1,3 @@
-2025/11/07-21:23:30.137 8fb Reusing MANIFEST /workspace/browser/user_data/Default/shared_proto_db/metadata/MANIFEST-000001
-2025/11/07-21:23:30.141 8fb Recovering log #3
-2025/11/07-21:23:30.157 8fb Reusing old log /workspace/browser/user_data/Default/shared_proto_db/metadata/000003.log 
+2025/11/07-23:02:16.672 724 Reusing MANIFEST /workspace/browser/user_data/Default/shared_proto_db/metadata/MANIFEST-000001
+2025/11/07-23:02:16.706 724 Recovering log #3
+2025/11/07-23:02:16.711 724 Reusing old log /workspace/browser/user_data/Default/shared_proto_db/metadata/000003.log 

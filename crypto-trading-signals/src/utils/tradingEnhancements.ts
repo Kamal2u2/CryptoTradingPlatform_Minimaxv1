@@ -540,25 +540,70 @@ const SIGNAL_HISTORY_KEY = 'cryptoTradingSignals_history';
 
 export function saveSignalToHistory(entry: SignalHistoryEntry): void {
   try {
+    console.log('📊 [SAVING TO CHART HISTORY]', JSON.stringify({
+      signalId: entry.id,
+      symbol: entry.symbol,
+      timeframe: entry.timeframe,
+      signal: entry.signal,
+      signalText: entry.signalText,
+      entryPrice: entry.entryPrice,
+      confidence: entry.confidence,
+      storageKey: SIGNAL_HISTORY_KEY
+    }, null, 2));
+    
     const existingHistory = getSignalHistory();
+    console.log('📊 [EXISTING HISTORY]', JSON.stringify({
+      count: existingHistory.length,
+      signals: existingHistory.map(s => ({ id: s.id, symbol: s.symbol, timeframe: s.timeframe, signal: s.signal }))
+    }, null, 2));
+    
     const updatedHistory = [entry, ...existingHistory].slice(0, 100); // Keep last 100 signals
     localStorage.setItem(SIGNAL_HISTORY_KEY, JSON.stringify(updatedHistory));
+    
+    console.log('✅ [SIGNAL SAVED TO CHART HISTORY]', JSON.stringify({
+      updatedCount: updatedHistory.length,
+      latestSignal: updatedHistory[0] ? {
+        id: updatedHistory[0].id,
+        symbol: updatedHistory[0].symbol,
+        timeframe: updatedHistory[0].timeframe,
+        signal: updatedHistory[0].signal
+      } : null
+    }, null, 2));
     
     // Dispatch custom event to notify chart of signal changes
     if (typeof window !== 'undefined') {
       window.dispatchEvent(new CustomEvent('signalAdded', { detail: entry }));
+      console.log('📡 [CUSTOM EVENT DISPATCHED]', JSON.stringify({ eventType: 'signalAdded', signalId: entry.id }, null, 2));
+    } else {
+      console.warn('⚠️ [WINDOW UNDEFINED] Cannot dispatch custom event');
     }
   } catch (error) {
-    console.warn('Failed to save signal to history:', error);
+    console.error('❌ [FAILED TO SAVE SIGNAL]', error);
   }
 }
 
 export function getSignalHistory(): SignalHistoryEntry[] {
   try {
     const history = localStorage.getItem(SIGNAL_HISTORY_KEY);
-    return history ? JSON.parse(history) : [];
+    const parsedHistory = history ? JSON.parse(history) : [];
+    
+    console.log('📖 [LOADING FROM CHART HISTORY]', JSON.stringify({
+      storageKey: SIGNAL_HISTORY_KEY,
+      rawData: history ? 'DATA_EXISTS' : 'NO_DATA',
+      parsedCount: parsedHistory.length,
+      signals: parsedHistory.map(s => ({
+        id: s.id,
+        symbol: s.symbol,
+        timeframe: s.timeframe,
+        signal: s.signal,
+        signalText: s.signalText,
+        entryPrice: s.entryPrice
+      }))
+    }, null, 2));
+    
+    return parsedHistory;
   } catch (error) {
-    console.warn('Failed to load signal history:', error);
+    console.error('❌ [FAILED TO LOAD SIGNAL HISTORY]', error);
     return [];
   }
 }

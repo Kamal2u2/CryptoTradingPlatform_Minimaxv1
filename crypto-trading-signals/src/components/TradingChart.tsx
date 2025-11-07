@@ -16,7 +16,7 @@ import zoomPlugin from 'chartjs-plugin-zoom';
 import { Chart } from 'react-chartjs-2';
 import 'chartjs-adapter-date-fns';
 import { type CombinedResults, type OHLCVData } from '../utils/tradingCalculations';
-import { getSignalHistory, type SignalHistoryEntry } from '../utils/tradingEnhancements';
+import { getSignalHistory, saveSignalToHistory, type SignalHistoryEntry } from '../utils/tradingEnhancements';
 
 // Register Chart.js components
 ChartJS.register(
@@ -55,41 +55,98 @@ const TradingChart: React.FC<TradingChartProps> = ({ data, results, isLoading, s
   
   // Update signal version when signal history changes
   React.useEffect(() => {
+    console.log('🎯 [CHART SIGNAL LISTENER] Setting up signal change listeners');
+    
     const updateSignalVersion = () => {
-      setSignalVersion(prev => prev + 1);
+      console.log('🔄 [CHART SIGNAL LISTENER] Signal version updated, incrementing...');
+      setSignalVersion(prev => {
+        const newVersion = prev + 1;
+        console.log('🔢 [CHART SIGNAL LISTENER] Version changed:', JSON.stringify({ oldVersion: prev, newVersion }, null, 2));
+        return newVersion;
+      });
     };
     
     // Listen for signal storage changes
     const handleStorageChange = (e: StorageEvent) => {
       if (e.key === 'cryptoTradingSignals_history') {
+        console.log('💾 [CHART STORAGE LISTENER] Storage change detected:', JSON.stringify({ key: e.key, newValue: e.newValue ? 'DATA_EXISTS' : 'NO_DATA' }, null, 2));
         updateSignalVersion();
       }
     };
     
     // Listen for custom signal events
-    window.addEventListener('signalUpdated', updateSignalVersion);
-    window.addEventListener('signalAdded', updateSignalVersion);
-    window.addEventListener('signalRemoved', updateSignalVersion);
+    const handleSignalAdded = (event: CustomEvent) => {
+      console.log('📡 [CHART CUSTOM LISTENER] signalAdded received:', JSON.stringify({ 
+        signalId: event.detail?.id, 
+        symbol: event.detail?.symbol, 
+        timeframe: event.detail?.timeframe 
+      }, null, 2));
+      updateSignalVersion();
+    };
+    
+    const handleSignalUpdated = (event: CustomEvent) => {
+      console.log('📡 [CHART CUSTOM LISTENER] signalUpdated received:', JSON.stringify({ 
+        signalId: event.detail?.signalId, 
+        action: event.detail?.action 
+      }, null, 2));
+      updateSignalVersion();
+    };
+    
+    const handleSignalRemoved = (event: CustomEvent) => {
+      console.log('📡 [CHART CUSTOM LISTENER] signalRemoved received:', JSON.stringify({ 
+        signalId: event.detail?.signalId 
+      }, null, 2));
+      updateSignalVersion();
+    };
+    
+    // Add event listeners
+    window.addEventListener('signalUpdated', handleSignalUpdated);
+    window.addEventListener('signalAdded', handleSignalAdded);
+    window.addEventListener('signalRemoved', handleSignalRemoved);
+    window.addEventListener('storage', handleStorageChange);
+    
+    console.log('✅ [CHART SIGNAL LISTENER] All listeners set up');
     
     // Also poll for changes every 2 seconds as fallback
     const pollInterval = setInterval(() => {
-      setSignalVersion(prev => prev + 1);
+      console.log('⏰ [CHART POLLING] Poll update triggered');
+      updateSignalVersion();
     }, 2000);
     
     return () => {
-      window.removeEventListener('signalUpdated', updateSignalVersion);
-      window.removeEventListener('signalAdded', updateSignalVersion);
-      window.removeEventListener('signalRemoved', updateSignalVersion);
+      console.log('🧹 [CHART SIGNAL LISTENER] Cleaning up listeners');
+      window.removeEventListener('signalUpdated', handleSignalUpdated);
+      window.removeEventListener('signalAdded', handleSignalAdded);
+      window.removeEventListener('signalRemoved', handleSignalRemoved);
+      window.removeEventListener('storage', handleStorageChange);
       clearInterval(pollInterval);
     };
   }, []);
 
   const chartData = useMemo(() => {
+    console.log('📊 [CHART DATA CALCULATION] Recalculating for:', JSON.stringify({ symbol, timeframe, signalVersion, dataCount: data?.closings?.length || 0 }, null, 2));
+    
     // Always get fresh signal history
     const signalHistory = getSignalHistory();
+    console.log('📊 [CHART DATA] Total signals in history:', JSON.stringify({ totalCount: signalHistory.length }, null, 2));
+    
     const filteredSignals = signalHistory.filter(
-      signal => signal.symbol === symbol && signal.timeframe === timeframe
+      signal => {
+        const matches = signal.symbol === symbol && signal.timeframe === timeframe;
+        console.log('📊 [CHART FILTER]', JSON.stringify({ 
+          signalSymbol: signal.symbol, 
+          chartSymbol: symbol, 
+          matchesSymbol: signal.symbol === symbol,
+          signalTimeframe: signal.timeframe, 
+          chartTimeframe: timeframe, 
+          matchesTimeframe: signal.timeframe === timeframe,
+          matches: matches 
+        }, null, 2));
+        return matches;
+      }
     );
+    
+    console.log('📊 [CHART DATA] Filtered signals for', JSON.stringify({ symbol, timeframe, count: filteredSignals.length }, null, 2));
 
     // Generate signal points (entry points) with exact timestamps
     const signalPoints = filteredSignals.map(signal => ({
@@ -101,6 +158,14 @@ const TradingChart: React.FC<TradingChartProps> = ({ data, results, isLoading, s
     // Separate buy and sell signals for better visual distinction
     const buySignals = signalPoints.filter(point => point.signal.signal > 0);
     const sellSignals = signalPoints.filter(point => point.signal.signal < 0);
+
+    console.log('📊 [CHART DATA] Signal breakdown:', JSON.stringify({ 
+      totalPoints: signalPoints.length, 
+      buySignals: buySignals.length, 
+      sellSignals: sellSignals.length,
+      buyData: buySignals.map(s => ({ x: s.x, y: s.y, signalText: s.signal.signalText })),
+      sellData: sellSignals.map(s => ({ x: s.x, y: s.y, signalText: s.signal.signalText }))
+    }, null, 2));
 
     // Create price data only if we have valid data
     const priceData = data && data.closings && data.timestamps && data.closings.length > 0 
@@ -368,10 +433,41 @@ const TradingChart: React.FC<TradingChartProps> = ({ data, results, isLoading, s
           )}
           
           {/* Debug info - remove in production */}
-          <div className="absolute top-2 right-2 bg-gray-900 bg-opacity-75 rounded p-2 text-xs text-gray-400">
-            <div>Data: {hasData ? '✅' : '❌'}</div>
-            <div>Signals: {hasSignals ? '✅' : '❌'}</div>
+          <div className="absolute top-2 right-2 bg-gray-900 bg-opacity-75 rounded p-2 text-xs text-gray-400 max-w-xs">
+            <div>Data: {hasData ? '✅' : '❌'} ({data?.closings?.length || 0} points)</div>
+            <div>Signals: {hasSignals ? '✅' : '❌'} ({getSignalHistory().length} total)</div>
+            <div>Filtered: {getSignalHistory().filter(s => s.symbol === symbol && s.timeframe === timeframe).length}</div>
             <div>Version: {signalVersion}</div>
+            <div>Symbol: {symbol}</div>
+            <div>Timeframe: {timeframe}</div>
+            <div className="mt-1 text-yellow-400">Force Show All Signals</div>
+            <button 
+              onClick={() => {
+                console.log('🔧 [FORCE SIGNAL TEST] Adding test signal for current chart symbol/timeframe');
+                const testSignal = {
+                  id: 'test_' + Date.now(),
+                  timestamp: Date.now() - 60000, // 1 minute ago
+                  symbol: symbol,
+                  timeframe: timeframe,
+                  signal: 1 as -1 | -0.5 | 0 | 0.5 | 1,
+                  signalText: 'BUY' as 'SELL' | 'HOLD' | 'BUY' | 'BUY*' | 'SELL*',
+                  confidence: 85,
+                  entryPrice: data?.closings?.[data.closings.length - 1] || 50000,
+                  target: (data?.closings?.[data.closings.length - 1] || 50000) * 1.02,
+                  stopLoss: (data?.closings?.[data.closings.length - 1] || 50000) * 0.98,
+                  riskRewardRatio: 2.5 as 2 | 2.5 | 3,
+                  strategy: 'Combined' as const
+                };
+                saveSignalToHistory(testSignal);
+                window.dispatchEvent(new CustomEvent('signalAdded', { detail: testSignal }));
+              }}
+              className="bg-blue-600 text-white px-1 py-0.5 rounded text-xs mt-1"
+            >
+              Add Test Signal
+            </button>
+            {signalVersion === 0 && (
+              <div className="text-yellow-400">⚠️ No signal changes detected</div>
+            )}
           </div>
         </div>
       </div>

@@ -166,7 +166,8 @@ const ProfessionalSignalDashboard: React.FC<ProfessionalSignalDashboardProps> = 
 
   // Demo function to create professional signal with timeframe optimization
   const createDemoSignal = () => {
-    console.log('🚀 createDemoSignal function called');
+    console.log('🚀 [DEMO SIGNAL] Starting signal creation');
+    
     const symbols = ['BTC/USDT', 'ETH/USDT', 'BNB/USDT', 'ADA/USDT', 'DOT/USDT', 'SOL/USDT', 'AVAX/USDT', 'MATIC/USDT'];
     const timeframes = ['1m', '5m', '15m', '1h', '4h', '1d'];
     const signalTypes = [1, -1] as const;
@@ -187,6 +188,8 @@ const ProfessionalSignalDashboard: React.FC<ProfessionalSignalDashboardProps> = 
     const strategy = strategies[Math.floor(Math.random() * strategies.length)];
     const basePrice = 50000 + Math.random() * 80000; // More realistic price range
     
+    console.log('🎯 [DEMO SIGNAL] Generated parameters:', { symbol, timeframe, signal: signal === 1 ? 'BUY' : 'SELL', strategy, basePrice: basePrice.toFixed(2) });
+    
     // Generate realistic confidence based on signal strength
     const baseConfidence = 65 + Math.random() * 25; // 65-90% base confidence
     const signalStrengthBonus = Math.random() * 10; // Additional 0-10% for strong signals
@@ -197,6 +200,8 @@ const ProfessionalSignalDashboard: React.FC<ProfessionalSignalDashboardProps> = 
     const highs = [basePrice + volatility];
     const lows = [basePrice - volatility];
     const closes = [basePrice];
+    
+    console.log('📊 [DEMO SIGNAL] Market data:', { basePrice: basePrice.toFixed(2), volatility: volatility.toFixed(2), confidence: confidence.toFixed(1) });
     
     // Calculate timeframe-optimized levels
     const optimizedLevels = calculateTimeframeOptimizedLevels(
@@ -210,6 +215,15 @@ const ProfessionalSignalDashboard: React.FC<ProfessionalSignalDashboardProps> = 
       2.5 // Default R:R ratio for demo signals
     );
     
+    console.log('💰 [DEMO SIGNAL] Calculated levels:', { 
+      entry: optimizedLevels.entryPrice.toFixed(2), 
+      target: optimizedLevels.target.toFixed(2), 
+      stopLoss: optimizedLevels.stopLoss.toFixed(2), 
+      riskRewardRatio: optimizedLevels.riskRewardRatio.toFixed(2) 
+    });
+    
+    // Step 1: Add to Professional Signal Manager
+    console.log('🏢 [DEMO SIGNAL] Adding to Professional Signal Manager...');
     const signalId = professionalSignalManager.addSignal({
       symbol,
       timeframe,
@@ -222,10 +236,12 @@ const ProfessionalSignalDashboard: React.FC<ProfessionalSignalDashboardProps> = 
       riskRewardRatio: optimizedLevels.riskRewardRatio,
       strategy
     });
+    console.log('✅ [DEMO SIGNAL] Professional signal added with ID:', signalId);
 
-    // CRITICAL FIX: Also save to Signal History System for Chart.js visualization
+    // Step 2: CRITICAL FIX - Also save to Signal History System for Chart.js visualization
     // This ensures signals appear on the chart as markers
     try {
+      console.log('📊 [DEMO SIGNAL] Preparing to save to Chart History...');
       const signalHistoryEntry = {
         id: signalId,
         timestamp: Date.now(),
@@ -241,16 +257,28 @@ const ProfessionalSignalDashboard: React.FC<ProfessionalSignalDashboardProps> = 
         strategy: 'Combined' as const
       };
       
+      console.log('📊 [DEMO SIGNAL] Chart history entry prepared:', signalHistoryEntry);
+      
+      // Save to chart history storage
+      console.log('💾 [DEMO SIGNAL] Calling saveSignalToHistory...');
       saveSignalToHistory(signalHistoryEntry);
-      console.log(`📊 Signal saved to Chart History: ${symbol} ${timeframe} ${signal === 1 ? 'BUY' : 'SELL'} @ ${formatPrice(optimizedLevels.entryPrice)}`);
       
       // Dispatch custom event to trigger chart update
-      window.dispatchEvent(new CustomEvent('signalAdded', { detail: signalHistoryEntry }));
-      console.log('✅ Custom event dispatched for signal update');
+      console.log('📡 [DEMO SIGNAL] Dispatching custom event...');
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent('signalAdded', { detail: signalHistoryEntry }));
+        console.log('✅ [DEMO SIGNAL] Custom event dispatched successfully');
+      } else {
+        console.warn('⚠️ [DEMO SIGNAL] Window undefined, cannot dispatch event');
+      }
+      
+      console.log(`📊 [DEMO SIGNAL] ✅ Signal saved to Chart History: ${symbol} ${timeframe} ${signal === 1 ? 'BUY' : 'SELL'} @ ${formatPrice(optimizedLevels.entryPrice)}`);
     } catch (error) {
-      console.error('❌ Failed to save signal to Chart History:', error);
+      console.error('❌ [DEMO SIGNAL] Failed to save signal to Chart History:', error);
     }
     
+    // Update dashboard
+    console.log('🔄 [DEMO SIGNAL] Updating dashboard...');
     updateSignals();
     updateStats();
     onSignalUpdate?.();
@@ -258,7 +286,7 @@ const ProfessionalSignalDashboard: React.FC<ProfessionalSignalDashboardProps> = 
     // Show success notification
     const newSignal = professionalSignalManager.getAllSignals().find(s => s.id === signalId);
     if (newSignal) {
-      console.log(`🎯 New ${newSignal.signalText} signal created: ${newSignal.symbol} @ ${formatPrice(newSignal.entryPrice)}`);
+      console.log(`🎯 [DEMO SIGNAL] ✅ New ${newSignal.signalText} signal created: ${newSignal.symbol} @ ${formatPrice(newSignal.entryPrice)}`);
     }
   };
 
