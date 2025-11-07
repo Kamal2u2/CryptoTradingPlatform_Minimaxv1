@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from 'react';
-import { RefreshCw, Search, Filter } from 'lucide-react';
+import { RefreshCw, Search } from 'lucide-react';
 
 interface Symbol {
   value: string;
@@ -18,21 +18,7 @@ interface EnhancedTradingControlsProps {
   onRefresh: () => void;
 }
 
-const CATEGORIES = [
-  'All',
-  'Major',
-  'Layer 1', 
-  'DeFi',
-  'Gaming',
-  'Exchange',
-  'Privacy',
-  'AI',
-  'Storage',
-  'NFT',
-  'Stable',
-  'Emerging',
-  'Meme'
-];
+
 
 const EnhancedTradingControls: React.FC<EnhancedTradingControlsProps> = ({
   selectedSymbol,
@@ -44,17 +30,11 @@ const EnhancedTradingControls: React.FC<EnhancedTradingControlsProps> = ({
   onRefresh,
 }) => {
   const [searchTerm, setSearchTerm] = useState('');
-  const [selectedCategory, setSelectedCategory] = useState('All');
   const [showDropdown, setShowDropdown] = useState(false);
 
-  // Filter symbols based on search term and category
+  // Filter symbols based on search term only
   const filteredSymbols = useMemo(() => {
     let filtered = symbols;
-    
-    // Filter by category
-    if (selectedCategory !== 'All') {
-      filtered = filtered.filter(symbol => symbol.category === selectedCategory);
-    }
     
     // Filter by search term
     if (searchTerm) {
@@ -64,14 +44,9 @@ const EnhancedTradingControls: React.FC<EnhancedTradingControlsProps> = ({
       );
     }
     
-    // Sort by category then by name
-    return filtered.sort((a, b) => {
-      if (a.category !== b.category) {
-        return a.category.localeCompare(b.category);
-      }
-      return a.label.localeCompare(b.label);
-    });
-  }, [symbols, searchTerm, selectedCategory]);
+    // Sort by name
+    return filtered.sort((a, b) => a.label.localeCompare(b.label));
+  }, [symbols, searchTerm]);
 
   const currentSymbol = symbols.find(s => s.value === selectedSymbol);
   const currentTimeframe = timeframes.find(t => t.value === selectedTimeframe);
@@ -133,28 +108,7 @@ const EnhancedTradingControls: React.FC<EnhancedTradingControlsProps> = ({
                     </div>
                   </div>
 
-                  {/* Category Filter */}
-                  <div className="p-2 border-b border-gray-600">
-                    <div className="flex items-center mb-2">
-                      <Filter className="w-4 h-4 text-gray-400 mr-2" />
-                      <span className="text-sm text-gray-400">Category:</span>
-                    </div>
-                    <div className="flex flex-wrap gap-1">
-                      {CATEGORIES.map(category => (
-                        <button
-                          key={category}
-                          onClick={() => setSelectedCategory(category)}
-                          className={`px-2 py-1 text-xs rounded transition-colors ${
-                            selectedCategory === category
-                              ? 'bg-blue-600 text-white'
-                              : 'bg-gray-600 text-gray-300 hover:bg-gray-500'
-                          }`}
-                        >
-                          {category}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
+
 
                   {/* Symbols List */}
                   <div className="max-h-64 overflow-y-auto">
@@ -175,11 +129,6 @@ const EnhancedTradingControls: React.FC<EnhancedTradingControlsProps> = ({
                             <div>
                               <div className="font-medium">{symbol.label}</div>
                               <div className="text-xs text-gray-400">{symbol.value}</div>
-                            </div>
-                            <div className="text-right">
-                              <span className="text-xs px-2 py-1 rounded bg-gray-600 text-gray-300">
-                                {symbol.category}
-                              </span>
                             </div>
                           </div>
                         </button>
