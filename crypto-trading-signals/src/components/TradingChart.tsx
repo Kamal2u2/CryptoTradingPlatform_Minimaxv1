@@ -51,29 +51,21 @@ const TradingChart: React.FC<TradingChartProps> = ({ data, results, isLoading, s
     }
   };
 
-  // Compare chart data to prevent unnecessary updates
+  // Compare chart data to prevent unnecessary updates (only price data, not signals)
   const isDataIdentical = (newData: any, oldData: any) => {
     if (!oldData) return false;
     
-    // Compare datasets
-    if (!newData.datasets || !oldData.datasets) return false;
-    if (newData.datasets.length !== oldData.datasets.length) return false;
+    // Only compare price data, not signal data (which updates frequently)
+    const newPriceData = newData.datasets[0]?.data;
+    const oldPriceData = oldData.datasets[0]?.data;
     
-    for (let i = 0; i < newData.datasets.length; i++) {
-      const newDataset = newData.datasets[i];
-      const oldDataset = oldData.datasets[i];
-      
-      if (newDataset.label !== oldDataset.label) return false;
-      
-      // Compare data points
-      if (!newDataset.data || !oldDataset.data) return false;
-      if (newDataset.data.length !== oldDataset.data.length) return false;
-      
-      // Shallow comparison of data points
-      for (let j = 0; j < newDataset.data.length; j++) {
-        if (JSON.stringify(newDataset.data[j]) !== JSON.stringify(oldDataset.data[j])) {
-          return false;
-        }
+    if (!newPriceData || !oldPriceData) return false;
+    if (newPriceData.length !== oldPriceData.length) return false;
+    
+    // Compare price data points
+    for (let i = 0; i < newPriceData.length; i++) {
+      if (JSON.stringify(newPriceData[i]) !== JSON.stringify(oldPriceData[i])) {
+        return false;
       }
     }
     
@@ -153,7 +145,7 @@ const TradingChart: React.FC<TradingChartProps> = ({ data, results, isLoading, s
     }
     
     return shouldUpdate ? newChartData : (previousChartData.current || newChartData);
-  }, [JSON.stringify(data.closings), JSON.stringify(data.timestamps), symbol, timeframe]);
+  }, [symbol, timeframe, data.closings.length]); // Only depend on stable data, not the changing signal history
 
   // Effect to preserve zoom state during chart updates
   useEffect(() => {
@@ -175,6 +167,41 @@ const TradingChart: React.FC<TradingChartProps> = ({ data, results, isLoading, s
       }
     }
   }, [chartData]);
+
+  // Effect to update signals on existing chart without recreating
+  useEffect(() => {
+    const updateChartSignals = () => {
+      if (chartRef.current && chartRef.current.data) {
+        const signalHistory = getSignalHistory();
+        const filteredSignals = signalHistory.filter(
+          signal => signal.symbol === symbol && signal.timeframe === timeframe
+        );
+
+        // Generate signal points
+        const signalPoints = filteredSignals.map(signal => ({
+          x: signal.timestamp,
+          y: signal.entryPrice,
+          signal: signal,
+        }));
+
+        // Separate buy and sell signals
+        const buySignals = signalPoints.filter(point => point.signal.signal > 0);
+        const sellSignals = signalPoints.filter(point => point.signal.signal < 0);
+
+        // Update only the signal datasets, keeping the price data intact
+        const chart = chartRef.current;
+        chart.data.datasets[1].data = buySignals; // Buy signals dataset
+        chart.data.datasets[2].data = sellSignals; // Sell signals dataset
+        
+        // Update chart without animation
+        chart.update('none');
+      }
+    };
+
+    // Update signals when they change
+    const timer = setTimeout(updateChartSignals, 50);
+    return () => clearTimeout(timer);
+  }, [symbol, timeframe, data.closings.length]); // Only trigger on data changes, not signal history changes
 
   // Effect to restore zoom state after chart updates
   useEffect(() => {
@@ -380,7 +407,7 @@ const TradingChart: React.FC<TradingChartProps> = ({ data, results, isLoading, s
       <div className="p-6">
         <div className="h-[500px]">
           <Chart 
-            key={`${symbol}-${timeframe}-${JSON.stringify(data.closings).length}`} 
+            key={`${symbol}-${timeframe}-${data.closings.length > 0 ? 'stable' : 'loading'}`} 
             ref={chartRef}
             type="line" 
             data={chartData as any} 
