@@ -369,7 +369,7 @@ function App() {
     }, refreshInterval);
 
     return () => clearInterval(interval);
-  }, [generateTradingData, selectedTimeframe]);
+  }, [selectedTimeframe]); // FIXED: Remove generateTradingData from dependencies
 
   // Handle signal generation requests from chart
   useEffect(() => {
