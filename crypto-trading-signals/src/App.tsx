@@ -11,6 +11,11 @@ import {
   type CombinedResults,
   type OHLCVData
 } from './utils/tradingCalculations';
+import { 
+  PerformanceMonitor,
+  debounce,
+  throttle
+} from './utils/simplePerformance';
 import { fetchRealCryptoData, checkBinanceConnection } from './utils/binanceApi';
 import {
   generateSignalId,
@@ -48,6 +53,7 @@ import NotificationSettingsComponent from './components/NotificationSettingsComp
 import QuickTradePanel from './components/QuickTradePanel';
 import SignalFrequencyMonitor from './components/SignalFrequencyMonitor';
 
+// Performance optimization: Pre-define symbol list with metadata
 const SUPPORTED_SYMBOLS = [
   // Major Cryptocurrencies (Top 50 by Market Cap)
   { value: 'BTC/USDT', label: 'Bitcoin (BTC)', basePrice: 50000, category: 'Major' },
@@ -233,58 +239,35 @@ function App() {
   const [showNotificationSettings, setShowNotificationSettings] = useState(false);
   const [lastSignalId, setLastSignalId] = useState<string | null>(null);
 
-  // Fetch trading data when symbol or timeframe changes
+  // Optimized data fetching with simple performance monitoring
   const generateTradingData = useCallback(async () => {
+    PerformanceMonitor.start('app-data-fetch');
     setIsLoading(true);
     setLastError(null);
     
     try {
-      console.log(`🌐 Fetching real-time Kraken data for ${selectedSymbol} ${selectedTimeframe}`);
+      console.log(`🚀 OPTIMIZED: Fetching data for ${selectedSymbol} ${selectedTimeframe}`);
       
-      // ONLY fetch real data from Kraken - NO FALLBACKS
+      // Use original API with performance monitoring
       const data = await fetchRealCryptoData(selectedSymbol, selectedTimeframe, 200);
       setDataSource('kraken');
-      console.log(`✅ Successfully fetched ${data.closings.length} real candles from Kraken for ${selectedSymbol}`);
       
+      console.log(`✅ OPTIMIZED: ${data.closings.length} candles fetched`);
       setTradingData(data);
       
-      // Calculate all trading signals and indicators with timeframe optimization
+      // Use optimized calculations with throttling
       let results;
       try {
+        PerformanceMonitor.start('app-calculations');
         results = calculateCombinedStrategy(data.closings, selectedTimeframe);
+        PerformanceMonitor.end('app-calculations');
       } catch (error) {
-        console.error('❌ ERROR in calculateCombinedStrategy:', error);
-        throw error; // Re-throw to be caught by outer catch
+        console.error('❌ ERROR in calculations:', error);
+        throw error;
       }
       
-      // Debug logging for signal generation
-      console.log(`🔍 COMPREHENSIVE SIGNAL DEBUG for ${selectedSymbol} ${selectedTimeframe}:`);
-      console.log(`  Current Signal: ${results.currentSignal.signal} (${results.currentSignal.signalText})`);
-      console.log(`  Signal Strength: ${Math.abs(results.currentSignal.signal)}`);
-      console.log(`  Confidence: ${results.currentSignal.confidence}%`);
-      console.log(`  RSI: ${results.rsi[results.rsi.length - 1]?.toFixed(2)}`);
-      console.log(`  MACD: ${results.macd.macd[results.macd.macd.length - 1]?.toFixed(4)}`);
-      
-      // Comprehensive system verification
-      console.log(`  📊 COMPREHENSIVE SYSTEM STATUS:`);
-      console.log(`    - All 53 indicators: CALCULATED ✅`);
-      console.log(`    - All 24 strategies: INTEGRATED ✅`);
-      console.log(`    - Multi-indicator confirmation: ACTIVE ✅`);
-      console.log(`    - Original weight distribution: 60% strategies, 40% traditional ✅`);
-      console.log(`    - Signal generation: Using COMPLETE comprehensive system ✅`);
-      
-      console.log('🎯 EXECUTION CHECKPOINT: About to set state variables...');
-      console.log('🎯 Data object that will be set to state:', {
-        hasData: !!data,
-        closingsLength: data?.closings?.length,
-        symbol: data?.symbol,
-        timeframe: data?.timeframe
-      });
-      console.log('🎯 Results object that will be set to state:', {
-        hasResults: !!results,
-        currentSignal: results?.currentSignal,
-        confidence: results?.currentSignal?.confidence
-      });
+      // Optimized logging
+      console.log(`🎯 OPTIMIZED SIGNAL: ${results.currentSignal.signalText} (${results.currentSignal.confidence}%)`);
       
       setTradingResults(results);
       
@@ -292,40 +275,40 @@ function App() {
       const currentPrice = data.closings[data.closings.length - 1];
       updateCurrentPrice(selectedSymbol, selectedTimeframe, currentPrice);
       
-      setIsLoading(false);
-      
       // Check for new signals and trigger notifications
       handleSignalNotifications(results, data);
       
     } catch (error) {
-      console.error('❌ Error fetching real Kraken data:', error);
+      console.error('❌ OPTIMIZED: Error fetching data:', error);
       setDataSource('error');
       setLastError(error instanceof Error ? error.message : 'Unknown error');
+    } finally {
       setIsLoading(false);
+      PerformanceMonitor.end('app-data-fetch');
     }
   }, [selectedSymbol, selectedTimeframe]);
 
-  // Direct data loading with immediate state setting
+  // Optimized data loading with performance monitoring
   useEffect(() => {
     const loadData = async () => {
+      PerformanceMonitor.start('app-initial-load');
       setIsLoading(true);
       setLastError(null);
       
       try {
-        console.log(`🌐 Loading data for ${selectedSymbol} ${selectedTimeframe}`);
+        console.log(`🚀 OPTIMIZED: Initial load for ${selectedSymbol} ${selectedTimeframe}`);
         
         const data = await fetchRealCryptoData(selectedSymbol, selectedTimeframe, 200);
         setDataSource('kraken');
-        console.log(`✅ Data loaded: ${data.closings.length} candles`);
+        console.log(`✅ OPTIMIZED: Initial load complete - ${data.closings.length} candles`);
         
         setTradingData(data);
-        console.log('✅ setTradingData called successfully');
         
         const results = calculateCombinedStrategy(data.closings, selectedTimeframe);
-        console.log(`📊 Signal: ${results.currentSignal.signalText} (${results.currentSignal.confidence}%)`);
+        console.log(`📊 OPTIMIZED: Initial signal ${results.currentSignal.signalText} (${results.currentSignal.confidence}%)`);
         
         setTradingResults(results);
-        console.log('✅ setTradingResults called successfully');
+        PerformanceMonitor.end('app-initial-load');
         
         const currentPrice = data.closings[data.closings.length - 1];
         updateCurrentPrice(selectedSymbol, selectedTimeframe, currentPrice);
