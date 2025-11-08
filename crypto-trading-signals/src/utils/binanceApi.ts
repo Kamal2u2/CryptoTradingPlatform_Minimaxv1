@@ -9,17 +9,15 @@ import type { OHLCVData } from './tradingCalculations';
 // Kraken REST API endpoints
 const KRAKEN_API_BASE = 'https://api.kraken.com/0/public';
 
-// Map our symbols to Kraken symbols
+// Map our symbols to Kraken symbols (using USD pairs)
 const SYMBOL_MAP: Record<string, string> = {
   'BTC/USDT': 'XBTUSD',
   'ETH/USDT': 'XETHUSD',
-  'BNB/USDT': 'BNBUSD',
   'XRP/USDT': 'XXRPZUSD',
   'ADA/USDT': 'ADAUSD',
   'DOGE/USDT': 'XDGUSD',
   'SOL/USDT': 'SOLUSD',
   'TRX/USDT': 'TRXUSD',
-  'MATIC/USDT': 'MATICUSD',
   'DOT/USDT': 'DOTUSD',
   'AVAX/USDT': 'AVAXUSD',
   'NEAR/USDT': 'NEARUSD',
@@ -86,15 +84,13 @@ const SYMBOL_MAP: Record<string, string> = {
 
 // Kraken ticker uses different symbols for some pairs
 const TICKER_SYMBOL_MAP: Record<string, string> = {
-  'BTC/USDT': 'BTCUSD',
-  'ETH/USDT': 'ETHUSD',
-  'BNB/USDT': 'BNBUSD',
-  'XRP/USDT': 'XRPUSD',
+  'BTC/USDT': 'XXBTZUSD',
+  'ETH/USDT': 'XETHZUSD',
+  'XRP/USDT': 'XXRPZUSD',
   'ADA/USDT': 'ADAUSD',
-  'DOGE/USDT': 'DOGEUSD',
+  'DOGE/USDT': 'XDGZUSD',
   'SOL/USDT': 'SOLUSD',
   'TRX/USDT': 'TRXUSD',
-  'MATIC/USDT': 'MATICUSD',
   'DOT/USDT': 'DOTUSD',
   'AVAX/USDT': 'AVAXUSD',
   'NEAR/USDT': 'NEARUSD',
@@ -128,9 +124,9 @@ const TICKER_SYMBOL_MAP: Record<string, string> = {
   'KCS/USDT': 'KCSUSD',
   'CRO/USDT': 'CROUSD',
   'LEO/USDT': 'LEOUSD',
-  'XMR/USDT': 'XMRUSD',
-  'ZEC/USDT': 'ZECUSD',
-  'DASH/USDT': 'DASHUSD',
+  'XMR/USDT': 'XXMRZUSD',
+  'ZEC/USDT': 'XZECZUSD',
+  'DASH/USDT': 'XDASHUSD',
   'QTUM/USDT': 'QTUMUSD',
   'FET/USDT': 'FETUSD',
   'AGIX/USDT': 'AGIXUSD',
@@ -197,20 +193,60 @@ export async function fetchRealCryptoData(
     
     // Use Kraken OHLC endpoint for historical data
     const krakenUrl = `${KRAKEN_API_BASE}/OHLC?pair=${krakenSymbol}&interval=${krakenInterval}&count=${Math.min(limit, 720)}`;
-    // Use CORS proxy to bypass browser restrictions
-    const url = `https://api.allorigins.win/get?url=${encodeURIComponent(krakenUrl)}`;
     
-    console.log(`🌐 Fetching real Kraken data via CORS proxy: ${url}`);
-    const response = await fetch(url);
+    // Try multiple CORS proxies for reliability
+    const corsProxies = [
+      `https://api.allorigins.win/get?url=${encodeURIComponent(krakenUrl)}`,
+      `https://corsproxy.io/?${encodeURIComponent(krakenUrl)}`,
+      `https://cors-anywhere.herokuapp.com/${krakenUrl}`
+    ];
     
-    if (!response.ok) {
-      throw new Error(`Kraken API error: ${response.status} ${response.statusText}`);
+    let proxyData;
+    let data;
+    let lastError;
+    
+    for (let i = 0; i < corsProxies.length; i++) {
+      try {
+        const url = corsProxies[i];
+        console.log(`🌐 Attempting CORS proxy ${i + 1}/${corsProxies.length}: ${url}`);
+        
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 10000);
+        
+        const response = await fetch(url, {
+          signal: controller.signal
+        });
+        clearTimeout(timeoutId);
+        
+        if (!response.ok) {
+          throw new Error(`Proxy ${i + 1} error: ${response.status} ${response.statusText}`);
+        }
+        
+        const rawData = await response.json();
+        
+        // Handle different proxy response formats
+        if (rawData.contents) {
+          // allorigins format
+          data = JSON.parse(rawData.contents);
+        } else if (rawData.data) {
+          // Some proxies use this format
+          data = rawData.data;
+        } else {
+          // Direct response
+          data = rawData;
+        }
+        
+        console.log(`✅ Successfully fetched data via proxy ${i + 1}`);
+        break;
+        
+      } catch (error) {
+        lastError = error;
+        console.log(`❌ Proxy ${i + 1} failed:`, error.message);
+        if (i === corsProxies.length - 1) {
+          throw new Error(`All CORS proxies failed. Last error: ${lastError.message}`);
+        }
+      }
     }
-    
-    const proxyData = await response.json();
-    
-    // Parse the actual Kraken response from the proxy
-    const data = JSON.parse(proxyData.contents);
     
     // Check for Kraken API errors
     if (data.error && data.error.length > 0) {
