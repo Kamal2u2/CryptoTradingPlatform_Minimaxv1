@@ -196,16 +196,21 @@ export async function fetchRealCryptoData(
     }
     
     // Use Kraken OHLC endpoint for historical data
-    const url = `${KRAKEN_API_BASE}/OHLC?pair=${krakenSymbol}&interval=${krakenInterval}&count=${Math.min(limit, 720)}`;
+    const krakenUrl = `${KRAKEN_API_BASE}/OHLC?pair=${krakenSymbol}&interval=${krakenInterval}&count=${Math.min(limit, 720)}`;
+    // Use CORS proxy to bypass browser restrictions
+    const url = `https://api.allorigins.win/get?url=${encodeURIComponent(krakenUrl)}`;
     
-    console.log(`🌐 Fetching real Kraken data: ${url}`);
+    console.log(`🌐 Fetching real Kraken data via CORS proxy: ${url}`);
     const response = await fetch(url);
     
     if (!response.ok) {
       throw new Error(`Kraken API error: ${response.status} ${response.statusText}`);
     }
     
-    const data = await response.json();
+    const proxyData = await response.json();
+    
+    // Parse the actual Kraken response from the proxy
+    const data = JSON.parse(proxyData.contents);
     
     // Check for Kraken API errors
     if (data.error && data.error.length > 0) {
@@ -266,16 +271,20 @@ export async function fetchCurrentPrice(symbol: string): Promise<number> {
   try {
     // Get the ticker data using the correct ticker symbol mapping
     const tickerPair = TICKER_SYMBOL_MAP[symbol];
-    const url = `${KRAKEN_API_BASE}/Ticker?pair=${tickerPair}`;
+    const krakenUrl = `${KRAKEN_API_BASE}/Ticker?pair=${tickerPair}`;
+    // Use CORS proxy to bypass browser restrictions
+    const url = `https://api.allorigins.win/get?url=${encodeURIComponent(krakenUrl)}`;
     
-    console.log(`💰 Fetching real price from Kraken: ${url}`);
+    console.log(`💰 Fetching real price from Kraken via CORS proxy: ${url}`);
     const response = await fetch(url);
     
     if (!response.ok) {
       throw new Error(`Kraken API error: ${response.status}`);
     }
     
-    const data = await response.json();
+    const proxyData = await response.json();
+    // Parse the actual Kraken response from the proxy
+    const data = JSON.parse(proxyData.contents);
     
     // Check for Kraken API errors
     if (data.error && data.error.length > 0) {
@@ -308,9 +317,12 @@ export async function fetchCurrentPrice(symbol: string): Promise<number> {
  */
 export async function checkBinanceConnection(): Promise<boolean> {
   try {
-    // Check Kraken system status endpoint
-    const response = await fetch(`${KRAKEN_API_BASE}/SystemStatus`);
-    const data = await response.json();
+    // Check Kraken system status endpoint via CORS proxy
+    const krakenUrl = `${KRAKEN_API_BASE}/SystemStatus`;
+    const url = `https://api.allorigins.win/get?url=${encodeURIComponent(krakenUrl)}`;
+    const response = await fetch(url);
+    const proxyData = await response.json();
+    const data = JSON.parse(proxyData.contents);
     
     // Kraken returns { "error": [], "result": { "status": "online" } }
     return data.result && data.result.status === 'online';
@@ -325,8 +337,11 @@ export async function checkBinanceConnection(): Promise<boolean> {
  */
 export async function getSupportedPairs(): Promise<string[]> {
   try {
-    const response = await fetch(`${KRAKEN_API_BASE}/AssetPairs`);
-    const data = await response.json();
+    const krakenUrl = `${KRAKEN_API_BASE}/AssetPairs`;
+    const url = `https://api.allorigins.win/get?url=${encodeURIComponent(krakenUrl)}`;
+    const response = await fetch(url);
+    const proxyData = await response.json();
+    const data = JSON.parse(proxyData.contents);
     
     if (data.error && data.error.length > 0) {
       throw new Error(`Kraken API error: ${data.error.join(', ')}`);
