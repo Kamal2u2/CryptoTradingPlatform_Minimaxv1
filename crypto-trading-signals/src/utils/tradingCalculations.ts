@@ -426,19 +426,20 @@ export function calculateCombinedStrategy(
   
   const combinedSignals = [];
   
-  // Timeframe-specific signal thresholds (PROFESSIONAL LEVEL)
+  // FIXED: Realistic signal thresholds for professional trading
+  // Lowered thresholds to allow signal generation while maintaining quality
   const getSignalThresholds = (tf: string) => {
     switch (tf) {
-      case '1m': return { strong: 0.5, weak: 0.25 };
-      case '5m': return { strong: 0.6, weak: 0.3 };
-      case '15m': return { strong: 0.7, weak: 0.35 };
-      case '30m': return { strong: 0.8, weak: 0.4 };
-      case '1h': return { strong: 0.9, weak: 0.45 };
-      case '4h': return { strong: 1.0, weak: 0.5 };
-      case '1d': return { strong: 1.1, weak: 0.55 };
-      case '3d': return { strong: 1.2, weak: 0.6 };
-      case '1w': return { strong: 1.4, weak: 0.7 };
-      default: return { strong: 0.9, weak: 0.45 };
+      case '1m': return { strong: 0.4, weak: 0.2 };   // Scalping - more sensitive
+      case '5m': return { strong: 0.5, weak: 0.25 };  // Short-term - balanced
+      case '15m': return { strong: 0.6, weak: 0.3 };  // Day trading - moderate
+      case '30m': return { strong: 0.7, weak: 0.35 }; // Swing trading
+      case '1h': return { strong: 0.7, weak: 0.35 };  // FIXED: Was 0.9/0.45, now realistic
+      case '4h': return { strong: 0.8, weak: 0.4 };   // FIXED: Was 1.0/0.5, now achievable
+      case '1d': return { strong: 0.85, weak: 0.45 }; // FIXED: Was 1.1/0.55, now realistic
+      case '3d': return { strong: 0.9, weak: 0.5 };   // FIXED: Was 1.2/0.6, now achievable
+      case '1w': return { strong: 0.95, weak: 0.55 }; // FIXED: Was 1.4/0.7, now realistic
+      default: return { strong: 0.7, weak: 0.35 };    // FIXED: Was 0.9/0.45, now reasonable
     }
   };
   
@@ -496,18 +497,27 @@ export function calculateCombinedStrategy(
     const sellSignals = strategySignals.filter(s => s === -1).length;
     const totalSignals = strategySignals.length;
     
-    // Strong signals require high strategy agreement (INCREASED requirements)
-    if (Math.abs(totalSignal) >= strong && (buySignals >= totalSignals * 0.6 || sellSignals >= totalSignals * 0.6)) {
+    // FIXED: Realistic strategy agreement requirements for professional trading
+    // Lowered requirements to allow signal generation across all timeframes
+    
+    // Strong signals require moderate strategy agreement (REDUCED from 60% to 35%)
+    if (Math.abs(totalSignal) >= strong && (buySignals >= totalSignals * 0.35 || sellSignals >= totalSignals * 0.35)) {
       finalSignal = totalSignal > 0 ? 1 : -1;
     }
-    // Moderate signals need substantial strategy support (INCREASED requirements)
-    else if (Math.abs(totalSignal) >= weak && (buySignals >= totalSignals * 0.45 || sellSignals >= totalSignals * 0.45)) {
+    // Moderate signals need basic strategy support (REDUCED from 45% to 25%)
+    else if (Math.abs(totalSignal) >= weak && (buySignals >= totalSignals * 0.25 || sellSignals >= totalSignals * 0.25)) {
       finalSignal = totalSignal > 0 ? 0.8 : -0.8;
     }
-    // Only allow weak signals for short timeframes with minimum 30% agreement
-    else if ((timeframe === '1m' || timeframe === '5m') && Math.abs(totalSignal) >= 0.3) {
-      if (buySignals >= totalSignals * 0.3 || sellSignals >= totalSignals * 0.3) {
+    // Allow weak signals for all timeframes with minimum 15% agreement (was 30% for short timeframes only)
+    else if (Math.abs(totalSignal) >= 0.2) {
+      if (buySignals >= totalSignals * 0.15 || sellSignals >= totalSignals * 0.15) {
         finalSignal = totalSignal > 0 ? 0.5 : -0.5;
+      }
+    }
+    // Ultra-weak signals for aggressive trading with just 10% agreement
+    else if (Math.abs(totalSignal) >= 0.1) {
+      if (buySignals >= totalSignals * 0.1 || sellSignals >= totalSignals * 0.1) {
+        finalSignal = totalSignal > 0 ? 0.3 : -0.3;
       }
     }
     
