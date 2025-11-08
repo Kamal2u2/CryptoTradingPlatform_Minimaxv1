@@ -3,24 +3,45 @@
     "Coordinator": {
       "1": {
         "id": "1",
-        "content": "Resolve signal persistence issue across page reloads",
-        "details": "User reported that signals disappear after webpage reload and wanted them to persist. Implemented dual-storage system to save signals to both Professional Signal Manager and Signal History System for chart display. Added event-driven updates and robust error handling.",
-        "status": "completed",
+        "content": "Implement Market Condition Detection System",
+        "details": "Add trending vs ranging market detection using ADX, SMA slopes, and price volatility. Different signal criteria for each market condition.",
+        "status": "pending",
         "priority": "high"
       },
       "2": {
         "id": "2",
-        "content": "Fix Chart.js signal marker visualization",
-        "details": "While signal persistence is working, signal markers are not displaying as green/red dots on the Chart.js canvas. Need to resolve the disconnect between the Chart.js rendering system and the signal data pipeline.",
-        "status": "in_progress",
-        "priority": "medium"
+        "content": "Add Volume Confirmation Filter",
+        "details": "Implement volume-based confirmation requiring above-average volume for signal validation. Add volume spike detection.",
+        "status": "pending",
+        "priority": "high"
       },
       "3": {
         "id": "3",
-        "content": "Implement comprehensive testing for the signal system",
-        "details": "Create automated tests to verify signal persistence, chart visualization, and real-time updates work correctly across different scenarios and page reloads.",
+        "content": "Implement Multi-timeframe Signal Alignment",
+        "details": "Add higher timeframe trend alignment check. Ensure lower timeframe signals align with 4h/1d trends for better accuracy.",
         "status": "pending",
-        "priority": "low"
+        "priority": "high"
+      },
+      "4": {
+        "id": "4",
+        "content": "Add Advanced Signal Quality Filters",
+        "details": "Implement signal clustering, consecutive signal validation, and false signal detection using pattern recognition.",
+        "status": "pending",
+        "priority": "high"
+      },
+      "5": {
+        "id": "5",
+        "content": "Improve Signal Thresholds and Consensus Requirements",
+        "details": "Restore appropriate signal thresholds and increase consensus requirements from 40%/25% to 60%/45% for better signal quality.",
+        "status": "pending",
+        "priority": "high"
+      },
+      "6": {
+        "id": "6",
+        "content": "Add Real-time Signal Quality Scoring",
+        "details": "Implement dynamic confidence adjustment based on market volatility, signal strength, and historical signal performance.",
+        "status": "pending",
+        "priority": "medium"
       }
     }
   }
