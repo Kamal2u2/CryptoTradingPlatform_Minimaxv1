@@ -638,16 +638,32 @@ function App() {
       <div className="flex flex-col lg:flex-row gap-6 p-6">
         {/* Main Trading Area */}
         <div className="flex-1 space-y-6">
-          {/* Enhanced Current Signal Display */}
-          {tradingResults && dataSource === 'kraken' && (
-            <EnhancedSignalDisplay
-              symbol={selectedSymbol}
-              timeframe={selectedTimeframe}
-              results={tradingResults}
-              tradingData={tradingData}
-              onNotificationSettingsChange={handleNotificationSettingsChange}
-            />
-          )}
+          {/* Enhanced Current Signal Display - Always Render */}
+          <div className="bg-gray-800 rounded-lg border border-gray-700 p-4">
+            <h3 className="text-lg font-semibold mb-4 text-white">
+              🎆 Current Trading Signal
+            </h3>
+            {tradingResults && dataSource === 'kraken' ? (
+              <EnhancedSignalDisplay
+                symbol={selectedSymbol}
+                timeframe={selectedTimeframe}
+                results={tradingResults}
+                tradingData={tradingData}
+                onNotificationSettingsChange={handleNotificationSettingsChange}
+              />
+            ) : (
+              <div className="h-48 flex items-center justify-center bg-gray-900 rounded">
+                <div className="text-center">
+                  <div className="text-gray-400 text-lg mb-2">
+                    {isLoading ? '⏳ Loading Signal Data...' : '🎆 Signal Analysis Loading...'}
+                  </div>
+                  <div className="text-gray-500 text-sm">
+                    Current trading signal will be displayed when data loads
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
 
           {/* Professional Signal Monitoring System */}
           <div className="bg-gray-900 rounded-lg border border-gray-700">
@@ -666,86 +682,168 @@ function App() {
             </div>
           </div>
 
-          {/* Trading Chart */}
-          {(() => {
-            const hasTradingData = !!tradingData;
-            const hasTradingResults = !!tradingResults;
-            const isDataSourceKraken = dataSource === 'kraken';
-            const canRenderChart = hasTradingData && hasTradingResults && isDataSourceKraken;
-            
-            console.log('🎯 === TRADING CHART RENDER CHECK ===');
-            console.log('🎯 tradingData state value:', tradingData);
-            console.log('🎯 tradingData exists:', hasTradingData);
-            console.log('🎯 tradingResults state value:', tradingResults);
-            console.log('🎯 tradingResults exists:', hasTradingResults);
-            console.log('🎯 dataSource:', dataSource);
-            console.log('🎯 is Kraken:', isDataSourceKraken);
-            console.log('🎯 Chart will render:', canRenderChart ? 'YES' : 'NO');
-            console.log('🎯 === END RENDER CHECK ===');
-            
-            if (!canRenderChart) {
-              console.log('🎯 FAILING CONDITIONS:');
-              if (!hasTradingData) console.log('  - tradingData is missing');
-              if (!hasTradingResults) console.log('  - tradingResults is missing');
-              if (!isDataSourceKraken) console.log('  - dataSource is not kraken');
-            }
-            
-            return canRenderChart;
-          })() && (
-            <TradingChart
-              data={tradingData}
-              results={tradingResults}
-              isLoading={isLoading}
-              symbol={selectedSymbol}
-              timeframe={selectedTimeframe}
+          {/* Trading Chart - Always Render */}
+          <div className="bg-gray-800 rounded-lg border border-gray-700 p-4">
+            <h3 className="text-lg font-semibold mb-4 text-white">
+              📈 Trading Chart ({selectedSymbol} - {currentTimeframe?.label})
+            </h3>
+            {tradingData && tradingResults && dataSource === 'kraken' ? (
+              <TradingChart
+                data={tradingData}
+                results={tradingResults}
+                isLoading={isLoading}
+                symbol={selectedSymbol}
+                timeframe={selectedTimeframe}
+              />
+            ) : (
+              <div className="h-96 flex items-center justify-center bg-gray-900 rounded">
+                <div className="text-center">
+                  <div className="text-gray-400 text-lg mb-2">
+                    {isLoading ? '⏳ Loading Chart Data...' : '📊 Chart Data Loading...'}
+                  </div>
+                  <div className="text-gray-500 text-sm">
+                    {isLoading ? 'Fetching real-time data from Kraken' : 'Chart will display when data loads'}
+                  </div>
+                  {lastError && (
+                    <div className="text-red-400 text-xs mt-2">
+                      Error: {lastError}
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Comprehensive Indicator Dashboard - Always Render */}
+          <div className="bg-gray-800 rounded-lg border border-gray-700 p-4">
+            <h3 className="text-lg font-semibold mb-4 text-white">
+              📊 Comprehensive Indicator Dashboard (53 Indicators)
+            </h3>
+            {tradingData && dataSource === 'kraken' ? (
+              <IndicatorDashboard data={tradingData} />
+            ) : (
+              <div className="h-64 flex items-center justify-center bg-gray-900 rounded">
+                <div className="text-center">
+                  <div className="text-gray-400 text-lg mb-2">
+                    {isLoading ? '⏳ Loading Indicators...' : '📊 Indicators Loading...'}
+                  </div>
+                  <div className="text-gray-500 text-sm">
+                    53 Technical Indicators will be calculated from live data
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Enhanced Signal History - Always Render */}
+          <div className="bg-gray-800 rounded-lg border border-gray-700 p-4">
+            <h3 className="text-lg font-semibold mb-4 text-white">
+              📋 Signal History & Performance Analytics
+            </h3>
+            {tradingData && tradingResults && dataSource === 'kraken' ? (
+              <SignalHistoryComponent
+                symbol={selectedSymbol}
+                timeframe={selectedTimeframe}
+                onSignalUpdate={() => {/* Refresh signal history if needed */}}
+              />
+            ) : (
+              <div className="h-48 flex items-center justify-center bg-gray-900 rounded">
+                <div className="text-center">
+                  <div className="text-gray-400 text-lg mb-2">
+                    {isLoading ? '⏳ Loading Signal History...' : '📋 Signal History Loading...'}
+                  </div>
+                  <div className="text-gray-500 text-sm">
+                    Historical signals and performance metrics will appear here
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Signal Frequency Monitor - Always Render */}
+          <div className="bg-gray-800 rounded-lg border border-gray-700 p-4">
+            <h3 className="text-lg font-semibold mb-4 text-white">
+              📈 Signal Frequency Monitor
+            </h3>
+            <SignalFrequencyMonitor 
+              selectedSymbol={selectedSymbol}
+              selectedTimeframe={selectedTimeframe}
             />
-          )}
+          </div>
 
-          {/* Comprehensive Indicator Dashboard */}
-          {tradingData && dataSource === 'kraken' && (
-            <IndicatorDashboard data={tradingData} />
-          )}
-
-          {/* Enhanced Signal History */}
-          {tradingData && tradingResults && dataSource === 'kraken' && (
-            <SignalHistoryComponent
-              symbol={selectedSymbol}
-              timeframe={selectedTimeframe}
-              onSignalUpdate={() => {/* Refresh signal history if needed */}}
-            />
-          )}
-
-          {/* Signal Frequency Monitor */}
-          <SignalFrequencyMonitor 
-            selectedSymbol={selectedSymbol}
-            selectedTimeframe={selectedTimeframe}
-          />
-
-          {/* Comprehensive Strategy Dashboard */}
-          {tradingData && dataSource === 'kraken' && (
-            <StrategyDashboard data={tradingData} />
-          )}
+          {/* Comprehensive Strategy Dashboard - Always Render */}
+          <div className="bg-gray-800 rounded-lg border border-gray-700 p-4">
+            <h3 className="text-lg font-semibold mb-4 text-white">
+              🎯 Comprehensive Strategy Dashboard (24 Strategies)
+            </h3>
+            {tradingData && dataSource === 'kraken' ? (
+              <StrategyDashboard data={tradingData} />
+            ) : (
+              <div className="h-48 flex items-center justify-center bg-gray-900 rounded">
+                <div className="text-center">
+                  <div className="text-gray-400 text-lg mb-2">
+                    {isLoading ? '⏳ Loading Strategy Data...' : '🎯 Strategy Dashboard Loading...'}
+                  </div>
+                  <div className="text-gray-500 text-sm">
+                    24 Trading Strategies will be analyzed from live data
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
         </div>
 
         {/* Enhanced Sidebar */}
         <div className="lg:w-80 space-y-6">
-          {/* Quick Trade Panel */}
-          {tradingResults && dataSource === 'kraken' && (
-            <QuickTradePanel
-              symbol={selectedSymbol}
-              timeframe={selectedTimeframe}
-              results={tradingResults}
-              tradingData={tradingData}
-              onNotificationSettingsOpen={() => setShowNotificationSettings(true)}
-            />
-          )}
+          {/* Quick Trade Panel - Always Render */}
+          <div className="bg-gray-800 rounded-lg border border-gray-700 p-4">
+            <h3 className="text-lg font-semibold mb-4 text-white">
+              ⚡ Quick Trade Panel
+            </h3>
+            {tradingResults && dataSource === 'kraken' ? (
+              <QuickTradePanel
+                symbol={selectedSymbol}
+                timeframe={selectedTimeframe}
+                results={tradingResults}
+                tradingData={tradingData}
+                onNotificationSettingsOpen={() => setShowNotificationSettings(true)}
+              />
+            ) : (
+              <div className="h-32 flex items-center justify-center bg-gray-900 rounded">
+                <div className="text-center">
+                  <div className="text-gray-400 text-sm mb-2">
+                    {isLoading ? '⏳ Loading Trade Panel...' : '⚡ Trade Panel Loading...'}
+                  </div>
+                  <div className="text-gray-500 text-xs">
+                    Quick trade controls will appear here
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
 
-          {/* Indicator Values */}
-          {tradingResults && dataSource === 'kraken' && (
-            <IndicatorValues
-              results={tradingResults}
-            />
-          )}
+          {/* Indicator Values - Always Render */}
+          <div className="bg-gray-800 rounded-lg border border-gray-700 p-4">
+            <h3 className="text-lg font-semibold mb-4 text-white">
+              📈 Live Indicator Values
+            </h3>
+            {tradingResults && dataSource === 'kraken' ? (
+              <IndicatorValues
+                results={tradingResults}
+              />
+            ) : (
+              <div className="h-32 flex items-center justify-center bg-gray-900 rounded">
+                <div className="text-center">
+                  <div className="text-gray-400 text-sm mb-2">
+                    {isLoading ? '⏳ Loading Indicators...' : '📈 Live Values Loading...'}
+                  </div>
+                  <div className="text-gray-500 text-xs">
+                    Real-time indicator values will be displayed
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
 
           {/* Market Info */}
           {tradingData && dataSource === 'kraken' && (
@@ -825,29 +923,28 @@ function App() {
             </div>
           </div>
 
-          {/* Legacy Signal Display (for compatibility) - Live Data Only */}
-          {tradingResults && dataSource === 'kraken' && (
-            <div className="bg-gray-800 rounded-lg p-4 border border-gray-700">
-              <h3 className="text-lg font-semibold mb-4">Classic Signal Display (Live)</h3>
-              <div className="space-y-3">
-                <div className="flex justify-between">
-                  <span className="text-gray-400">Current Signal:</span>
-                  <span className={`font-semibold ${
-                    tradingResults.currentSignal.signal === 1 ? 'text-green-400' :
-                    tradingResults.currentSignal.signal === -1 ? 'text-red-400' : 'text-yellow-400'
-                  }`}>
-                    {tradingResults.currentSignal.signalText}
-                  </span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-gray-400">Confidence:</span>
-                  <span className="text-white font-mono">
-                    {tradingResults.currentSignal.confidence.toFixed(1)}%
-                  </span>
-                </div>
+          {/* Legacy Signal Display - Always Render */}
+          <div className="bg-gray-800 rounded-lg p-4 border border-gray-700">
+            <h3 className="text-lg font-semibold mb-4">Classic Signal Display</h3>
+            <div className="space-y-3">
+              <div className="flex justify-between">
+                <span className="text-gray-400">Current Signal:</span>
+                <span className={`font-semibold ${
+                  tradingResults?.currentSignal?.signal === 1 ? 'text-green-400' :
+                  tradingResults?.currentSignal?.signal === -1 ? 'text-red-400' : 
+                  'text-yellow-400'
+                }`}>
+                  {tradingResults ? tradingResults.currentSignal.signalText : 'Loading...'}
+                </span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-gray-400">Confidence:</span>
+                <span className="text-white font-mono">
+                  {tradingResults ? `${tradingResults.currentSignal.confidence.toFixed(1)}%` : 'Loading...'}
+                </span>
               </div>
             </div>
-          )}
+          </div>
         </div>
       </div>
 
