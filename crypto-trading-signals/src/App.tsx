@@ -358,6 +358,29 @@ function App() {
     return () => clearInterval(interval);
   }, [generateTradingData]);
 
+  // Handle signal generation requests from chart
+  useEffect(() => {
+    const handleGenerateSignals = (event: CustomEvent) => {
+      const { symbol, timeframe } = event.detail;
+      console.log('🔄 [CHART REQUEST] Generating signals for:', symbol, timeframe);
+      
+      // Update the selected symbol and timeframe
+      setSelectedSymbol(symbol);
+      setSelectedTimeframe(timeframe);
+      
+      // Generate data for the requested symbol/timeframe
+      setTimeout(() => {
+        generateTradingData();
+      }, 100);
+    };
+
+    window.addEventListener('generateSignalsForSymbol', handleGenerateSignals as EventListener);
+    
+    return () => {
+      window.removeEventListener('generateSignalsForSymbol', handleGenerateSignals as EventListener);
+    };
+  }, [generateTradingData]);
+
   // Register hotkeys
   useEffect(() => {
     hotkeyManager.registerHotkey(' ', () => {

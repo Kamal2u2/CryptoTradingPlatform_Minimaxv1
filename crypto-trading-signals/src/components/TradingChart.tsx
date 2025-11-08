@@ -130,21 +130,17 @@ const TradingChart: React.FC<TradingChartProps> = ({ data, results, isLoading, s
     const signalHistory = getSignalHistory();
     console.log('📊 [CHART DATA] Total signals in history:', JSON.stringify({ totalCount: signalHistory.length }, null, 2));
     
-    const filteredSignals = signalHistory.filter(
-      signal => {
-        const matches = signal.symbol === symbol && signal.timeframe === timeframe;
-        console.log('📊 [CHART FILTER]', JSON.stringify({ 
-          signalSymbol: signal.symbol, 
-          chartSymbol: symbol, 
-          matchesSymbol: signal.symbol === symbol,
-          signalTimeframe: signal.timeframe, 
-          chartTimeframe: timeframe, 
-          matchesTimeframe: signal.timeframe === timeframe,
-          matches: matches 
-        }, null, 2));
-        return matches;
-      }
-    );
+    // Flexible signal filtering: show signals for current symbol, or all recent signals if none exist for current symbol
+    const symbolSignals = signalHistory.filter(signal => signal.symbol === symbol);
+    const filteredSignals = symbolSignals.length > 0 ? symbolSignals : signalHistory.slice(-5); // Show last 5 signals if no current symbol signals
+    const showFallbackMessage = symbolSignals.length === 0;
+    
+    console.log('📊 [CHART FILTER]', JSON.stringify({ 
+      totalSignals: signalHistory.length,
+      currentSymbolSignals: symbolSignals.length,
+      usingFallback: showFallbackMessage,
+      reason: symbolSignals.length > 0 ? 'Same symbol' : 'No signals for current symbol - showing recent signals'
+    }, null, 2));
     
     console.log('📊 [CHART DATA] Filtered signals for', JSON.stringify({ symbol, timeframe, count: filteredSignals.length }, null, 2));
 
@@ -362,6 +358,9 @@ const TradingChart: React.FC<TradingChartProps> = ({ data, results, isLoading, s
   // Always show chart, even if data is loading - this ensures signals are visible
   const hasData = data && data.closings && data.timestamps && data.closings.length > 0;
   const hasSignals = getSignalHistory().filter(signal => signal.symbol === symbol && signal.timeframe === timeframe).length > 0;
+  
+  // Check if we need to show fallback signals
+  const showFallbackMessage = getSignalHistory().filter(signal => signal.symbol === symbol).length === 0;
 
   if (isLoading && !hasSignals) {
     return (
@@ -432,6 +431,26 @@ const TradingChart: React.FC<TradingChartProps> = ({ data, results, isLoading, s
             </div>
           )}
           
+          {/* Signal fallback notification */}
+          {showFallbackMessage && (
+            <div className="absolute top-2 left-2 bg-blue-900 bg-opacity-75 rounded p-2 text-xs text-blue-200 max-w-xs">
+              <div className="font-medium">📊 Signal Notice</div>
+              <div>No signals for {symbol} yet.</div>
+              <div>Showing recent signals from other symbols.</div>
+              <div className="mt-1">
+                <button 
+                  onClick={() => {
+                    console.log('🔄 [GENERATE SIGNALS] Triggering signal generation for current symbol');
+                    window.dispatchEvent(new CustomEvent('generateSignalsForSymbol', { detail: { symbol, timeframe } }));
+                  }}
+                  className="bg-blue-600 text-white px-2 py-1 rounded text-xs mt-1"
+                >
+                  Generate Signals
+                </button>
+              </div>
+            </div>
+          )}
+
           {/* Debug info - remove in production */}
           <div className="absolute top-2 right-2 bg-gray-900 bg-opacity-75 rounded p-2 text-xs text-gray-400 max-w-xs">
             <div>Data: {hasData ? '✅' : '❌'} ({data?.closings?.length || 0} points)</div>
@@ -440,7 +459,31 @@ const TradingChart: React.FC<TradingChartProps> = ({ data, results, isLoading, s
             <div>Version: {signalVersion}</div>
             <div>Symbol: {symbol}</div>
             <div>Timeframe: {timeframe}</div>
-            <div className="mt-1 text-yellow-400">Force Show All Signals</div>
+            <div className="mt-1 text-yellow-400">Quick Signal Actions</div>
+            <button 
+              onClick={() => {
+                console.log('🔧 [QUICK SIGNAL] Adding signal for current chart symbol/timeframe');
+                const testSignal = {
+                  id: 'quick_' + Date.now(),
+                  timestamp: Date.now() - 30000, // 30 seconds ago
+                  symbol: symbol,
+                  timeframe: timeframe,
+                  signal: 1 as -1 | -0.5 | 0 | 0.5 | 1,
+                  signalText: 'BUY' as 'SELL' | 'HOLD' | 'BUY' | 'BUY*' | 'SELL*',
+                  confidence: 78,
+                  entryPrice: data?.closings?.[data.closings.length - 1] || 50000,
+                  target: (data?.closings?.[data.closings.length - 1] || 50000) * 1.02,
+                  stopLoss: (data?.closings?.[data.closings.length - 1] || 50000) * 0.98,
+                  riskRewardRatio: 2.5 as 2 | 2.5 | 3,
+                  strategy: 'Combined' as const
+                };
+                saveSignalToHistory(testSignal);
+                window.dispatchEvent(new CustomEvent('signalAdded', { detail: testSignal }));
+              }}
+              className="bg-green-600 text-white px-1 py-0.5 rounded text-xs mt-1 mr-1"
+            >
+              Quick Signal
+            </button>
             <button 
               onClick={() => {
                 console.log('🔧 [FORCE SIGNAL TEST] Adding test signal for current chart symbol/timeframe');
