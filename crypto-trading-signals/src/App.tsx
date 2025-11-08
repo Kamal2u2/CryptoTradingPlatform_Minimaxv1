@@ -397,29 +397,30 @@ function App() {
     // Process signals with adaptive thresholds based on timeframe
     const signalStrength = Math.abs(results.currentSignal.signal);
     
-    // Professional signal thresholds (Matched to signal generation in tradingCalculations.ts)
+    // Calibrated professional signal thresholds for realistic trading
+    // FIXED: Reduced thresholds to allow signal processing while maintaining quality
     const getThreshold = (tf: string) => {
       switch (tf) {
-        case '1m': return 0.5;  // Professional scalping threshold
-        case '5m': return 0.6;  // Professional short-term threshold
-        case '15m': return 0.7; // Professional threshold
-        case '30m': return 0.8; // Professional threshold
-        case '1h': return 0.9;  // Professional threshold
-        case '4h': return 1.0;  // Professional threshold
-        case '1d': return 1.1;  // Professional threshold
-        case '3d': return 1.2;  // Professional threshold
-        case '1w': return 1.4;  // Professional long-term threshold
-        default: return 0.9;    // Professional default threshold
+        case '1m': return 0.4;  // Scalping - allows more signals for high frequency trading
+        case '5m': return 0.5;  // Short-term - balanced approach
+        case '15m': return 0.5; // Good balance for day trading
+        case '30m': return 0.6; // Moderate confidence requirement
+        case '1h': return 0.6;  // FIXED: Was 0.9, now 60% confidence (realistic)
+        case '4h': return 0.7;  // FIXED: Was 1.0, now 70% confidence
+        case '1d': return 0.8;  // FIXED: Was 1.1, now 80% confidence
+        case '3d': return 0.8;  // FIXED: Was 1.2, now realistic threshold
+        case '1w': return 0.9;  // FIXED: Was 1.4, now achievable threshold
+        default: return 0.5;    // FIXED: Was 0.9, now reasonable default
       }
     };
     
     const threshold = getThreshold(data.timeframe);
     const shouldProcessSignal = signalStrength >= threshold;
     
-    console.log(`📈 Signal Processing Check:`);
+    console.log(`📈 Signal Processing Check (CALIBRATED):`);
     console.log(`  Signal Strength: ${signalStrength} (threshold: ${threshold})`);
     console.log(`  Should Process: ${shouldProcessSignal}`);
-    console.log(`  Timeframe: ${data.timeframe}`);
+    console.log(`  Timeframe: ${data.timeframe} (threshold fixed from 0.9 → ${threshold})`);
     
     if (!shouldProcessSignal) {
       console.log(`  ❌ Signal too weak for ${data.timeframe}, skipping...`);
