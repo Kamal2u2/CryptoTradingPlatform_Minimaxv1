@@ -113,7 +113,135 @@ export function calculateMACD(prices: number[], fastPeriod = 12, slowPeriod = 26
   return { macd, signal, histogram };
 }
 
-// Simple Moving Average calculation
+// Market condition detection for signal accuracy
+export function detectMarketCondition(prices: number[], volumes: number[], timeframe: string = '1h'): {
+  condition: 'trending' | 'ranging' | 'high_volatility';
+  strength: number;
+  adx: number;
+} {
+  if (prices.length < 20) {
+    return { condition: 'ranging', strength: 0, adx: 0 };
+  }
+
+  // Calculate SMA slopes for trend direction
+  const sma20 = calculateSMA(prices, 20);
+  const sma10 = calculateSMA(prices, 10);
+  
+  if (sma20.length < 2 || sma10.length < 2) {
+    return { condition: 'ranging', strength: 0, adx: 0 };
+  }
+
+  const sma20Slope = (sma20[sma20.length - 1] - sma20[sma20.length - 10]) / sma20[sma20.length - 10];
+  const sma10Slope = (sma10[sma10.length - 1] - sma10[sma10.length - 5]) / sma10[sma10.length - 5];
+  
+  // Simple ADX calculation for trend strength
+  const highs = prices.slice(-14);
+  const lows = prices.slice(-14);
+  const closeDiff = prices.map((p, i) => i > 0 ? Math.abs(p - prices[i-1]) : 0);
+  const avgCloseDiff = closeDiff.slice(-14).reduce((a, b) => a + b, 0) / 14;
+  
+  const priceChange = (prices[prices.length - 1] - prices[prices.length - 14]) / prices[prices.length - 14];
+  const volatility = (Math.max(...prices.slice(-14)) - Math.min(...prices.slice(-14))) / prices[prices.length - 14];
+  
+  // ADX approximation
+  const adx = Math.min(100, Math.abs(priceChange) * 1000 + volatility * 500);
+  
+  // Volume confirmation
+  const recentVolume = volumes.slice(-10).reduce((a, b) => a + b, 0) / 10;
+  const averageVolume = volumes.slice(0, -10).reduce((a, b) => a + b, 0) / Math.max(1, volumes.length - 10);
+  const volumeRatio = recentVolume / averageVolume;
+  
+  // Determine market condition
+  if (volatility > 0.05 || volumeRatio > 2) {
+    return { condition: 'high_volatility', strength: volatility * 10, adx };
+  } else if (adx > 25 && Math.abs(sma20Slope) > 0.01) {
+    return { condition: 'trending', strength: Math.abs(sma20Slope) * 100, adx };
+  } else {
+    return { condition: 'ranging', strength: adx, adx };
+  }
+}
+
+// Volume confirmation filter
+export function checkVolumeConfirmation(volumes: number[], currentVolume: number): {
+  confirmed: boolean;
+  ratio: number;
+  strength: number;
+} {
+  if (volumes.length < 20) {
+    return { confirmed: false, ratio: 1, strength: 0 };
+  }
+
+  const averageVolume = volumes.slice(-20).reduce((a, b) => a + b, 0) / 20;
+  const recentVolumes = volumes.slice(-5);
+  const recentAverage = recentVolumes.reduce((a, b) => a + b, 0) / 5;
+  
+  const ratio = currentVolume / averageVolume;
+  const strength = Math.min(100, (ratio - 1) * 50);
+  
+  // Require above-average volume for signal confirmation
+  const confirmed = ratio >= 1.2 && recentAverage >= averageVolume * 0.9;
+  
+  return { confirmed, ratio, strength };
+}
+
+// Multi-timeframe alignment check (simplified for current implementation)
+export function checkTimeframeAlignment(
+  currentTimeframe: string,
+  signal: number,
+  marketCondition: 'trending' | 'ranging' | 'high_volatility'
+): {
+  aligned: boolean;
+  confidence: number;
+} {
+  // For now, adjust confidence based on market condition
+  let confidence = 1.0;
+  let aligned = true;
+  
+  switch (marketCondition) {
+    case 'trending':
+      // Strong signals are more reliable in trending markets
+      confidence = signal > 0.3 ? 1.2 : 0.9;
+      break;
+    case 'ranging':
+      // Only strong signals with high agreement in ranging markets
+      confidence = signal > 0.5 ? 1.1 : 0.8;
+      break;
+    case 'high_volatility':
+      // Be more conservative in high volatility
+      confidence = 0.85;
+      break;
+  }
+  
+  return { aligned, confidence };
+}
+
+// Signal clustering detection to prevent rapid-fire false signals
+export function checkSignalClustering(combinedSignals: number[]): {
+  isClustered: boolean;
+  adjustment: number;
+} {
+  if (combinedSignals.length < 5) {
+    return { isClustered: false, adjustment: 1.0 };
+  }
+  
+  const recentSignals = combinedSignals.slice(-5);
+  const signalChanges = [];
+  
+  for (let i = 1; i < recentSignals.length; i++) {
+    const change = Math.abs(recentSignals[i] - recentSignals[i-1]);
+    signalChanges.push(change);
+  }
+  
+  const avgChange = signalChanges.reduce((a, b) => a + b, 0) / signalChanges.length;
+  const recentChange = Math.abs(recentSignals[recentSignals.length - 1] - recentSignals[recentSignals.length - 2]);
+  
+  // If recent change is much larger than average, it's likely a clustering signal
+  if (recentChange > avgChange * 1.5) {
+    return { isClustered: true, adjustment: 0.8 }; // Reduce confidence for clustered signals
+  }
+  
+  return { isClustered: false, adjustment: 1.0 };
+}
 export function calculateSMA(prices: number[], period: number): number[] {
   if (prices.length < period) {
     throw new Error(`Not enough data for SMA calculation`);
@@ -298,19 +426,19 @@ export function calculateCombinedStrategy(
   
   const combinedSignals = [];
   
-  // Timeframe-specific signal thresholds for optimal frequency (LOWERED for testing)
+  // Timeframe-specific signal thresholds (PROFESSIONAL LEVEL)
   const getSignalThresholds = (tf: string) => {
     switch (tf) {
-      case '1m': return { strong: 0.15, weak: 0.08 };
-      case '5m': return { strong: 0.2, weak: 0.1 };
-      case '15m': return { strong: 0.25, weak: 0.12 };
-      case '30m': return { strong: 0.3, weak: 0.15 };
-      case '1h': return { strong: 0.35, weak: 0.18 }; // LOWERED from 0.7/0.35
-      case '4h': return { strong: 0.4, weak: 0.2 };   // LOWERED from 0.8/0.4
-      case '1d': return { strong: 0.45, weak: 0.22 }; // LOWERED from 0.9/0.45
-      case '3d': return { strong: 0.5, weak: 0.25 };  // LOWERED from 1.0/0.5
-      case '1w': return { strong: 0.6, weak: 0.3 };   // LOWERED from 1.2/0.6
-      default: return { strong: 0.35, weak: 0.18 };   // LOWERED from 0.7/0.35
+      case '1m': return { strong: 0.5, weak: 0.25 };
+      case '5m': return { strong: 0.6, weak: 0.3 };
+      case '15m': return { strong: 0.7, weak: 0.35 };
+      case '30m': return { strong: 0.8, weak: 0.4 };
+      case '1h': return { strong: 0.9, weak: 0.45 };
+      case '4h': return { strong: 1.0, weak: 0.5 };
+      case '1d': return { strong: 1.1, weak: 0.55 };
+      case '3d': return { strong: 1.2, weak: 0.6 };
+      case '1w': return { strong: 1.4, weak: 0.7 };
+      default: return { strong: 0.9, weak: 0.45 };
     }
   };
   
@@ -368,22 +496,59 @@ export function calculateCombinedStrategy(
     const sellSignals = strategySignals.filter(s => s === -1).length;
     const totalSignals = strategySignals.length;
     
-    // Strong signals require multi-strategy agreement (lower requirements)
-    if (Math.abs(totalSignal) >= strong && (buySignals >= totalSignals * 0.4 || sellSignals >= totalSignals * 0.4)) {
+    // Strong signals require high strategy agreement (INCREASED requirements)
+    if (Math.abs(totalSignal) >= strong && (buySignals >= totalSignals * 0.6 || sellSignals >= totalSignals * 0.6)) {
       finalSignal = totalSignal > 0 ? 1 : -1;
     }
-    // Moderate signals need reasonable strategy support
-    else if (Math.abs(totalSignal) >= weak && (buySignals >= totalSignals * 0.25 || sellSignals >= totalSignals * 0.25)) {
+    // Moderate signals need substantial strategy support (INCREASED requirements)
+    else if (Math.abs(totalSignal) >= weak && (buySignals >= totalSignals * 0.45 || sellSignals >= totalSignals * 0.45)) {
       finalSignal = totalSignal > 0 ? 0.8 : -0.8;
     }
-    // Weak signals for short timeframes with limited confirmation
-    else if ((timeframe === '1m' || timeframe === '5m') && Math.abs(totalSignal) >= 0.1) {
-      if (buySignals >= totalSignals * 0.2 || sellSignals >= totalSignals * 0.2) {
+    // Only allow weak signals for short timeframes with minimum 30% agreement
+    else if ((timeframe === '1m' || timeframe === '5m') && Math.abs(totalSignal) >= 0.3) {
+      if (buySignals >= totalSignals * 0.3 || sellSignals >= totalSignals * 0.3) {
         finalSignal = totalSignal > 0 ? 0.5 : -0.5;
       }
     }
     
     combinedSignals.push(finalSignal);
+  }
+  
+  // ADVANCED SIGNAL VALIDATION LAYERS
+  // 1. Market Condition Detection
+  const marketCondition = detectMarketCondition(prices, data.volumes, timeframe);
+  
+  // 2. Volume Confirmation for current signal
+  const currentVolume = data.volumes[data.volumes.length - 1];
+  const volumeConfirmation = checkVolumeConfirmation(data.volumes, currentVolume);
+  
+  // 3. Timeframe Alignment Check
+  const alignment = checkTimeframeAlignment(timeframe, combinedSignals[combinedSignals.length - 1], marketCondition.condition);
+  
+  // 4. Signal Clustering Detection
+  const clustering = checkSignalClustering(combinedSignals);
+  
+  // Apply validation filters to reduce false signals
+  let validatedSignal = combinedSignals[combinedSignals.length - 1];
+  
+  // Filter out signals in high volatility without strong volume confirmation
+  if (marketCondition.condition === 'high_volatility' && !volumeConfirmation.confirmed) {
+    validatedSignal *= 0.7; // Reduce signal strength
+  }
+  
+  // Filter out weak signals without volume confirmation
+  if (Math.abs(validatedSignal) < 0.4 && !volumeConfirmation.confirmed) {
+    validatedSignal *= 0.5; // Further reduce weak signals
+  }
+  
+  // Adjust for market condition
+  if (marketCondition.condition === 'ranging' && Math.abs(validatedSignal) < 0.3) {
+    validatedSignal = 0; // Eliminate weak signals in ranging markets
+  }
+  
+  // Apply signal clustering adjustment
+  if (clustering.isClustered) {
+    validatedSignal *= clustering.adjustment; // Reduce clustered signals
   }
   
   // Calculate current signal and price data
@@ -392,12 +557,12 @@ export function calculateCombinedStrategy(
   const priceChange = currentPrice - previousPrice;
   const priceChangePercent = ((priceChange / previousPrice) * 100);
   
-  const latestCombinedSignal = combinedSignals[combinedSignals.length - 1];
+  const finalSignal = validatedSignal;
   const signalText: 'SELL' | 'HOLD' | 'BUY' | 'BUY*' | 'SELL*' = 
-    latestCombinedSignal >= 0.5 ? 'BUY' : 
-    latestCombinedSignal <= -0.5 ? 'SELL' :
-    latestCombinedSignal > 0.1 ? 'BUY*' :
-    latestCombinedSignal < -0.1 ? 'SELL*' : 'HOLD';
+    finalSignal >= 0.5 ? 'BUY' : 
+    finalSignal <= -0.5 ? 'SELL' :
+    finalSignal > 0.1 ? 'BUY*' :
+    finalSignal < -0.1 ? 'SELL*' : 'HOLD';
   
   // Calculate enhanced confidence based on signal strength and timeframe
   const currentRSI = rsiValues[rsiValues.length - 1];
@@ -409,7 +574,7 @@ export function calculateCombinedStrategy(
   
   let confidence = 50; // Base confidence
   
-  if (Math.abs(latestCombinedSignal) > 0.1) { // Non-zero signal
+  if (Math.abs(finalSignal) > 0.1) { // Non-zero validated signal
     // Calculate comprehensive strategy consensus for confidence
     const latestStrategySignals: number[] = [];
     
@@ -459,29 +624,61 @@ export function calculateCombinedStrategy(
     confidence = Math.min(95, 50 + comprehensiveAlignment * 15 * timeframeMultiplier + momentumStrength * 2);
     
     // Adjust confidence based on signal strength and strategy consensus
-    const signalStrength = Math.abs(latestCombinedSignal);
+    const signalStrength = Math.abs(finalSignal);
     const consensusStrength = latestStrategySignals.length > 0 
-      ? Math.abs(latestStrategySignals.filter(s => s === latestCombinedSignal).length / latestStrategySignals.length)
+      ? Math.abs(latestStrategySignals.filter(s => s === finalSignal).length / latestStrategySignals.length)
       : 0;
     
-    if (signalStrength >= 0.8 && consensusStrength >= 0.6) {
-      confidence = Math.min(95, confidence + 20); // Strong signals with high strategy agreement
-    } else if (signalStrength >= 0.5 && consensusStrength >= 0.4) {
-      confidence = Math.min(95, confidence + 12); // Moderate signals with reasonable agreement
-    } else if (signalStrength >= 0.3 && consensusStrength >= 0.3) {
-      confidence = Math.min(95, confidence + 8);  // Weak signals with some agreement
+    // INCREASED confidence requirements for signal quality
+    if (signalStrength >= 0.8 && consensusStrength >= 0.65) {
+      confidence = Math.min(95, confidence + 25); // Very strong signals
+    } else if (signalStrength >= 0.6 && consensusStrength >= 0.5) {
+      confidence = Math.min(95, confidence + 15); // Strong signals
+    } else if (signalStrength >= 0.4 && consensusStrength >= 0.4) {
+      confidence = Math.min(95, confidence + 10); // Moderate signals
+    } else if (signalStrength >= 0.2 && consensusStrength >= 0.3) {
+      confidence = Math.min(95, confidence + 5);  // Weak signals
     } else {
-      confidence = Math.max(40, confidence - 5);  // Signals without strong consensus
+      confidence = Math.max(35, confidence - 15); // Very weak signals without consensus
+    }
+    
+    // ENHANCED VALIDATION FACTORS
+    // Market condition adjustment
+    if (marketCondition.condition === 'trending') {
+      confidence = Math.min(95, confidence * 1.1); // Boost confidence in trending markets
+    } else if (marketCondition.condition === 'ranging') {
+      confidence = Math.max(30, confidence * 0.9); // Reduce confidence in ranging markets
+    } else if (marketCondition.condition === 'high_volatility') {
+      confidence = Math.max(25, confidence * 0.8); // Significantly reduce in high volatility
+    }
+    
+    // Volume confirmation bonus/penalty
+    if (volumeConfirmation.confirmed) {
+      confidence = Math.min(95, confidence + Math.min(15, volumeConfirmation.strength * 0.3));
+    } else {
+      confidence = Math.max(30, confidence - 10); // Penalize signals without volume
+    }
+    
+    // Alignment check
+    if (!alignment.aligned) {
+      confidence = Math.max(25, confidence * 0.85);
+    } else {
+      confidence = Math.min(95, confidence * alignment.confidence);
+    }
+    
+    // Signal clustering adjustment
+    if (clustering.isClustered) {
+      confidence = Math.max(30, confidence * clustering.adjustment);
     }
     
     // Boost confidence for extreme RSI conditions (timeframe-adjusted)
     const rsiThresholds = getTimeframeThresholds(timeframe);
-    if (latestCombinedSignal > 0) { // BUY
+    if (finalSignal > 0) { // BUY
       if (currentRSI <= rsiThresholds.oversold || 
           (currentMACD > currentSignalLine && currentHistogram > 0)) {
         confidence = Math.min(95, confidence + 10);
       }
-    } else if (latestCombinedSignal < 0) { // SELL
+    } else if (finalSignal < 0) { // SELL
       if (currentRSI >= rsiThresholds.overbought || 
           (currentMACD < currentSignalLine && currentHistogram < 0)) {
         confidence = Math.min(95, confidence + 10);
@@ -520,7 +717,7 @@ export function calculateCombinedStrategy(
     macdSignals: macdSignals,
     combinedSignals: combinedSignals,
     currentSignal: {
-      signal: latestCombinedSignal as -1 | 0 | 1,
+      signal: finalSignal as -1 | 0 | 1,
       signalText: signalText,
       confidence: confidence
     },
