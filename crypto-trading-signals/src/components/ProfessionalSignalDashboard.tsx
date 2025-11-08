@@ -81,6 +81,8 @@ const ProfessionalSignalDashboard: React.FC<ProfessionalSignalDashboardProps> = 
     
     // Calculate average R:R from completed signals
     const completedSignals = allSignals.filter(s => s.status === 'completed');
+    const wonSignals = allSignals.filter(s => s.status === 'completed' && s.outcome === 'won').length;
+    const lostSignals = allSignals.filter(s => s.status === 'completed' && s.outcome === 'lost').length;
     const avgRR = completedSignals.length > 0 
       ? completedSignals.reduce((sum, s) => sum + (s.riskRewardRatio || 0), 0) / completedSignals.length 
       : 0;
@@ -89,9 +91,12 @@ const ProfessionalSignalDashboard: React.FC<ProfessionalSignalDashboardProps> = 
       total: totalCount,
       active: activeCount,
       completed: completedCount,
+      wonSignals: wonSignals,
+      lostSignals: lostSignals,
       successRate: Math.round(successRate * 10) / 10,
       avgRR: Math.round(avgRR * 100) / 100,
-      totalReturn: totalCount > 0 ? Math.round((successRate - 50) * totalCount * 100) / 100 : 0 // Simplified return calculation
+      totalReturn: totalCount > 0 ? Math.round((successRate - 50) * totalCount * 100) / 100 : 0, // Simplified return calculation
+      bestTrade: completedSignals.length > 0 ? Math.max(...completedSignals.map(s => s.profitLoss || 0)) : 0
     });
   }, []);
 
@@ -195,7 +200,7 @@ const ProfessionalSignalDashboard: React.FC<ProfessionalSignalDashboardProps> = 
   };
 
   const formatPercent = (value: number) => {
-    return `${value.toFixed(1)}%`;
+    return `${(value || 0).toFixed(1)}%`;
   };
 
   const formatTime = (timestamp: number) => {
@@ -447,7 +452,7 @@ const ProfessionalSignalDashboard: React.FC<ProfessionalSignalDashboardProps> = 
                 <Shield className="w-4 h-4 mr-2 text-green-400" />
                 Performance Metrics
               </h4>
-              {stats.completedSignals > 0 && (
+              {stats.completed > 0 && (
                 <div className="flex items-center space-x-4 text-xs">
                   <div className="text-center">
                     <div className="text-gray-500">Won</div>
@@ -464,35 +469,35 @@ const ProfessionalSignalDashboard: React.FC<ProfessionalSignalDashboardProps> = 
             <div className="grid grid-cols-4 gap-4 text-xs">
               <div className="text-center">
                 <div className="text-gray-400">Total</div>
-                <div className="text-xl font-bold text-white">{stats.totalSignals}</div>
+                <div className="text-xl font-bold text-white">{stats.total}</div>
               </div>
               <div className="text-center">
                 <div className="text-gray-400">Active</div>
-                <div className="text-xl font-bold text-blue-400">{stats.activeSignals}</div>
+                <div className="text-xl font-bold text-blue-400">{stats.active}</div>
               </div>
               <div className="text-center">
                 <div className="text-gray-400">Win Rate</div>
                 <div className={`text-xl font-bold ${
-                  stats.winRate >= 60 ? 'text-green-400' : 
-                  stats.winRate >= 40 ? 'text-yellow-400' : 'text-red-400'
+                  (stats.successRate || 0) >= 60 ? 'text-green-400' : 
+                  (stats.successRate || 0) >= 40 ? 'text-yellow-400' : 'text-red-400'
                 }`}>
-                  {stats.winRate.toFixed(0)}%
+                  {(stats.successRate || 0).toFixed(0)}%
                 </div>
               </div>
               <div className="text-center">
                 <div className="text-gray-400">Total P&L</div>
                 <div className={`text-xl font-bold ${
-                  stats.totalProfit >= 0 ? 'text-green-400' : 'text-red-400'
+                  (stats.totalReturn || 0) >= 0 ? 'text-green-400' : 'text-red-400'
                 }`}>
-                  {formatPrice(stats.totalProfit)}
+                  {formatPrice(stats.totalReturn || 0)}
                 </div>
               </div>
             </div>
 
-            {stats.completedSignals > 0 && (
+            {stats.completed > 0 && (
               <div className="mt-2 text-center">
                 <span className="text-xs text-gray-500">
-                  Best Trade: <span className="text-green-400 font-mono">{formatPrice(stats.bestTrade)}</span>
+                  Best Trade: <span className="text-green-400 font-mono">{formatPrice(stats.bestTrade || 0)}</span>
                 </span>
               </div>
             )}
@@ -620,7 +625,7 @@ const ProfessionalSignalDashboard: React.FC<ProfessionalSignalDashboardProps> = 
                       // Calculate P&L for all signals to ensure accuracy
                       let currentPL: number;
                       
-                      if (signal.status === 'active' && signal.currentPrice) {
+                      if (signal.status === 'active' && signal.currentPrice && signal.entryPrice) {
                         // For active signals, calculate P&L in real-time
                         if (signal.signal === 1) { // BUY signal
                           currentPL = signal.currentPrice - signal.entryPrice;
@@ -639,9 +644,9 @@ const ProfessionalSignalDashboard: React.FC<ProfessionalSignalDashboardProps> = 
                       console.log(`💰 P&L Display Check for ${signal.symbol}:`, {
                         signal: signal.signalText,
                         status: signal.status,
-                        entry: signal.entryPrice.toFixed(2),
+                        entry: (signal.entryPrice || 0).toFixed(2),
                         current: signal.currentPrice?.toFixed(2),
-                        calculatedPL: currentPL.toFixed(2),
+                        calculatedPL: (currentPL || 0).toFixed(2),
                         signalDirection: signal.signal === 1 ? 'BUY' : 'SELL',
                         shouldBeProfit: currentPL > 0,
                         isProfit: currentPL > 0
@@ -666,7 +671,7 @@ const ProfessionalSignalDashboard: React.FC<ProfessionalSignalDashboardProps> = 
                       Confidence: <span className="text-white font-mono">{formatPercent(signal.confidence)}</span>
                     </span>
                     <span className="text-gray-400">
-                      R:R: <span className="text-white font-mono">{signal.riskRewardRatio.toFixed(1)}</span>
+                      R:R: <span className="text-white font-mono">{(signal.riskRewardRatio || 0).toFixed(1)}</span>
                     </span>
                   </div>
 

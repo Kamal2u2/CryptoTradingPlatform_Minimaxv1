@@ -968,7 +968,7 @@ function App() {
               <div className="flex justify-between">
                 <span className="text-gray-400">Confidence:</span>
                 <span className="text-white font-mono">
-                  {tradingResults ? `${tradingResults.currentSignal.confidence.toFixed(1)}%` : 'Loading...'}
+                  {tradingResults && tradingResults.currentSignal ? `${(tradingResults.currentSignal.confidence || 0).toFixed(1)}%` : 'Loading...'}
                 </span>
               </div>
             </div>

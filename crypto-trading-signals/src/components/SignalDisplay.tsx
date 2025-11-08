@@ -67,7 +67,7 @@ const SignalDisplay: React.FC<SignalDisplayProps> = ({
                 <div className="text-right">
                   <div className="text-sm text-gray-400">Confidence</div>
                   <div className="text-lg font-semibold text-white">
-                    {currentSignal.confidence.toFixed(1)}%
+                    {(currentSignal?.confidence || 0).toFixed(1)}%
                   </div>
                 </div>
               </div>
@@ -130,29 +130,33 @@ const SignalDisplay: React.FC<SignalDisplayProps> = ({
                 <div className="flex justify-between">
                   <span className="text-gray-300">RSI:</span>
                   <span className="text-white font-mono">
-                    {results.rsi[results.rsi.length - 1].toFixed(2)}
+                    {results.rsi && results.rsi.length > 0 ? results.rsi[results.rsi.length - 1].toFixed(2) : '--'}
                   </span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-gray-300">MACD:</span>
                   <span className="text-white font-mono">
-                    {results.macd.macd[results.macd.macd.length - 1].toFixed(4)}
+                    {results.macd?.macd && results.macd.macd.length > 0 ? results.macd.macd[results.macd.macd.length - 1].toFixed(4) : '--'}
                   </span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-gray-300">Signal:</span>
                   <span className="text-white font-mono">
-                    {results.macd.signal[results.macd.signal.length - 1].toFixed(4)}
+                    {results.macd?.signal && results.macd.signal.length > 0 ? results.macd.signal[results.macd.signal.length - 1].toFixed(4) : '--'}
                   </span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-gray-300">Histogram:</span>
-                  <span className={`font-mono ${
-                    results.macd.histogram[results.macd.histogram.length - 1] >= 0 
-                      ? 'text-green-400' : 'text-red-400'
-                  }`}>
-                    {results.macd.histogram[results.macd.histogram.length - 1].toFixed(4)}
-                  </span>
+                  {(() => {
+                    const lastValue = results.macd?.histogram && results.macd.histogram.length > 0 ? results.macd.histogram[results.macd.histogram.length - 1] : 0;
+                    return (
+                      <span className={`font-mono ${
+                        lastValue >= 0 ? 'text-green-400' : 'text-red-400'
+                      }`}>
+                        {lastValue.toFixed(4)}
+                      </span>
+                    );
+                  })()}
                 </div>
               </div>
             </div>

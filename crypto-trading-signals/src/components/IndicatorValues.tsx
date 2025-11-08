@@ -13,10 +13,10 @@ interface IndicatorValuesProps {
 }
 
 const IndicatorValues: React.FC<IndicatorValuesProps> = ({ results }) => {
-  const currentRSI = results.rsi[results.rsi.length - 1];
-  const currentMACD = results.macd.macd[results.macd.macd.length - 1];
-  const currentSignal = results.macd.signal[results.macd.signal.length - 1];
-  const currentHistogram = results.macd.histogram[results.macd.histogram.length - 1];
+  const currentRSI = results.rsi && results.rsi.length > 0 ? results.rsi[results.rsi.length - 1] : 0;
+  const currentMACD = results.macd?.macd && results.macd.macd.length > 0 ? results.macd.macd[results.macd.macd.length - 1] : 0;
+  const currentSignal = results.macd?.signal && results.macd.signal.length > 0 ? results.macd.signal[results.macd.signal.length - 1] : 0;
+  const currentHistogram = results.macd?.histogram && results.macd.histogram.length > 0 ? results.macd.histogram[results.macd.histogram.length - 1] : 0;
   
   const rsiInterpretation = interpretRSI(currentRSI);
   const macdInterpretation = interpretMACD(currentMACD, currentSignal, currentHistogram);
@@ -191,13 +191,13 @@ const IndicatorValues: React.FC<IndicatorValuesProps> = ({ results }) => {
             <div>
               <div className="text-gray-400">RSI Range</div>
               <div className="text-white font-mono">
-                {Math.min(...results.rsi).toFixed(1)} - {Math.max(...results.rsi).toFixed(1)}
+                {results.rsi && results.rsi.length > 0 ? `${Math.min(...results.rsi).toFixed(1)} - ${Math.max(...results.rsi).toFixed(1)}` : '--'}
               </div>
             </div>
             <div>
               <div className="text-gray-400">MACD Range</div>
               <div className="text-white font-mono">
-                {Math.min(...results.macd.macd).toFixed(3)} - {Math.max(...results.macd.macd).toFixed(3)}
+                {results.macd?.macd && results.macd.macd.length > 0 ? `${Math.min(...results.macd.macd).toFixed(3)} - ${Math.max(...results.macd.macd).toFixed(3)}` : '--'}
               </div>
             </div>
             <div>
