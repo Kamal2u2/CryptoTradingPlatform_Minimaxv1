@@ -3,45 +3,31 @@
     "Coordinator": {
       "1": {
         "id": "1",
-        "content": "Analyze current signal generation system for optimization opportunities",
-        "details": "Review the existing 53 indicators, 24 strategies, and current filtering mechanisms to identify areas where accuracy can be improved and noise reduced",
+        "content": "Add simple signal persistence check",
+        "details": "Require signals to maintain strength for at least 2-3 consecutive periods to avoid one-off noise signals",
         "status": "pending",
         "priority": "high"
       },
       "2": {
         "id": "2",
-        "content": "Implement advanced signal quality filters",
-        "details": "Add market condition detection, volatility filters, minimum signal persistence requirements, and cross-timeframe confirmation to reduce false signals",
+        "content": "Implement basic market volatility filter",
+        "details": "Skip signal generation during extreme volatility periods (ATR spikes >50%) to avoid false signals",
         "status": "pending",
         "priority": "high"
       },
       "3": {
         "id": "3",
-        "content": "Add intelligent signal clustering and spacing",
-        "details": "Implement signal clustering to avoid duplicate signals, minimum distance requirements, and signal momentum validation to ensure quality over quantity",
+        "content": "Add simple duplicate signal prevention",
+        "details": "Prevent generating the same signal type for the same symbol within 30 minutes to reduce signal spam",
         "status": "pending",
-        "priority": "high"
+        "priority": "medium"
       },
       "4": {
         "id": "4",
-        "content": "Implement adaptive threshold system",
-        "details": "Create dynamic thresholds that adjust based on market conditions, volatility, and historical signal performance to optimize signal generation",
+        "content": "Implement cross-timeframe validation for high-confidence signals",
+        "details": "Only require this for signals with >0.8 confidence to ensure they align across timeframes",
         "status": "pending",
-        "priority": "medium"
-      },
-      "5": {
-        "id": "5",
-        "content": "Add market structure validation",
-        "details": "Implement support/resistance level validation, trend alignment checks, and volume profile analysis to ensure signals are aligned with market structure",
-        "status": "pending",
-        "priority": "medium"
-      },
-      "6": {
-        "id": "6",
-        "content": "Deploy and test enhanced signal generation system",
-        "details": "Deploy the optimized system and conduct comprehensive testing to verify accuracy improvements and noise reduction",
-        "status": "pending",
-        "priority": "medium"
+        "priority": "low"
       }
     }
   }
