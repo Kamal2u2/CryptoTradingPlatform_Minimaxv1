@@ -1,0 +1,26 @@
+📄 Extracted from page: crypto-trading-signals-fixed
+URL: https://t4zn04tzfjid.space.minimax.io/
+
+Extracted content:
+```json
+{
+  "title": "crypto-trading-signals-fixed",
+  "url": "https://t4zn04tzfjid.space.minimax.io/",
+  "summary": "The page displays a crypto trading platform that utilizes Kraken live market data, offering 53 technical indicators and 24 trading strategies. The current displayed timeframe for the primary BTC/USDT signal is 5 minutes. For BTC/USDT on the 5-minute timeframe, the main signal is a 'HOLD' with a 50.0% (LOW) confidence, suggesting an entry at $101,720.10, a target of $102,072.56, and a stop loss at $101,463.77. The 'Professional Signal Monitor' further details several active and completed signals across various cryptocurrencies and timeframes. Specifically on the 5-minute timeframe, there's an active 'BUY' signal for ETH/USDT, a completed 'SELL' signal for BTC/USDT with a -$377.75 P&L, and a pending 'SELL' signal for BTC/USDT. The underlying indicators for BTC/USDT 5M show RSI at 48.41 (Bearish Territory) and MACD as Bullish, leading to the combined 'HOLD' strategy.",
+  "key_points": [
+    "The platform is a crypto trading signals interface using Kraken Live Data, featuring 53 technical indicators and 24 trading strategies.",
+    "The current displayed timeframe for the primary BTC/USDT trading signal is 5 Minutes, as confirmed by 'BTC/USDT • 5M' and 'Timeframe: 5 Minutes' in Market Information.",
+    "The main signal for BTC/USDT (5M) is 'HOLD', categorized as an 'Enhanced Confidence Signal' with 50.0% confidence (LOW).",
+    "Details for the BTC/USDT (5M) 'HOLD' signal are: Entry $101,720.10, Target $102,072.56, Stop Loss $101,463.77, and Risk-Reward Ratio 1:1.5 (Selected: 1:2.5).",
+    "Current market data for BTC/USDT (5M) shows Current Price: $101,720.10, 24h Change: -$35.20 (-0.03%), To Target: 0.35%, To Stop: 0.25%, and a Potential Profit of $96.13.",
+    "Active signals listed in the 'Professional Signal Monitor' include: SELL AVAX/USDT (15M), SELL BTC/USDT (4H), BUY ETH/USDT (5M), BUY DOT/USDT (1D), BUY ADA/USDT (15M), and BUY BTC/USDT (1H), all with P&L of $0.00.",
+    "A completed 'SELL' signal for BTC/USDT (5M) from Nov 8, 04:51 PM, shows a P&L of -$377.75, with Entry $70,318.27, Target $69,373.90, and Stop $70,696.02.",
+    "A pending 'SELL' signal for BTC/USDT (5M) is also listed in the 'Signal History & Performance' section, with confidence 91.6% and R:R 1:2.5.",
+    "Performance metrics show 0% Win Rate from 1 lost trade, and a Total P&L of -$377.75.",
+    "For BTC/USDT (5M), the RSI (14-period) is 48.41 (Bearish Territory), and MACD (12,26,9) indicates a Bullish signal (MACD Line -3.2702 above Signal Line -17.2426).",
+    "The combined strategy for BTC/USDT (5M) is 'HOLD', derived from RSI Strategy 'HOLD' and MACD Strategy 'BUY'."
+  ],
+  "relevant_links": [],
+  "file_name": "crypto_trading_signals_5min.json"
+}
+```

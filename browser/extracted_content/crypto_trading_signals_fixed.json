@@ -1,299 +1,155 @@
 📄 Extracted from page: crypto-trading-signals-fixed
-URL: https://pjlh8recpziu.space.minimax.io/
+URL: https://t4zn04tzfjid.space.minimax.io/
 
 Extracted content:
 ```json
 {
-  "title": "crypto-trading-signals-fixed",
-  "url": "https://pjlh8recpziu.space.minimax.io/",
-  "summary": "This page presents a crypto trading platform that provides live trading signals and market data exclusively from the Kraken exchange. It offers 53 technical indicators and 24 trading strategies to users. The primary current signal displayed for BTC/USDT on a 1-hour timeframe is a 'HOLD' with a high confidence of 75.0%, detailing entry, target, and stop-loss prices, alongside real-time market data and trade calculations. The platform features a professional signal monitoring system, a comprehensive dashboard with values for various trend, momentum, volatility, and volume indicators, a strategy dashboard showing a 'NEUTRAL' consensus, and specific indicator values for RSI and MACD. It also highlights live trading functionalities like real market data integration, performance tracking, smart notifications, and hotkey support.",
-  "key_points": [
-    {
-      "section": "Platform Overview",
-      "data_source": "Kraken Live",
-      "real_time_status": "Live Data",
-      "last_update": "11:44:26 AM",
-      "features": {
-        "technical_indicators_count": 53,
-        "trading_strategies_count": 24,
-        "market_data_source": "Kraken API"
-      }
-    },
-    {
-      "section": "Settings and Controls",
-      "cryptocurrencies_available": [
-        "Bitcoin (BTC)",
-        "Ethereum (ETH)",
-        "Cardano (ADA)",
-        "Solana (SOL)",
-        "Polkadot (DOT)"
-      ],
-      "timeframes_available": [
-        "1 Minute",
-        "5 Minutes",
-        "15 Minutes",
-        "30 Minutes",
-        "1 Hour",
-        "4 Hours",
-        "1 Day",
-        "3 Days",
-        "1 Week"
-      ],
-      "data_actions": [
-        "Refresh Data",
-        "Real-time signals (toggle)",
-        "RSI + MACD strategies (toggle)",
-        "Combined signals (toggle)"
-      ],
-      "position_settings": {
-        "risk_reward_ratio_options": [
-          "Conservative (1:2)",
-          "Moderate (1:2.5)",
-          "Aggressive (1:3)"
-        ],
-        "position_size_options": [
-          "Conservative - Tighter stops (1.5x ATR)",
-          "Moderate - Balanced stops (1.75x ATR)",
-          "Aggressive - Wider stops (2x ATR)"
-        ]
-      },
-      "current_trade_actions": [
-        "Take Trade (T)",
-        "Ignore (I)"
-      ]
-    },
-    {
-      "section": "Current Trading Signal (BTC/USDT • 1H)",
-      "signal_type": "HOLD",
-      "signal_description": "Enhanced Confidence Signal",
-      "confidence": "75.0%",
-      "confidence_level": "HIGH",
-      "entry_price": "$103,255.90",
-      "target_price": "$105,641.11",
-      "stop_loss_price": "$101,603.81",
-      "risk_reward_ratio": "1:2.5",
-      "current_market_overview": {
-        "current_price": "$103,255.90",
-        "24h_change_amount": "+$107.80",
-        "24h_change_percentage": "0.10%",
-        "to_target_percentage": "2.31%",
-        "to_stop_percentage": "1.60%"
-      },
-      "trade_calculations": {
-        "atr_14": 3097.6770,
-        "risk_amount": "$1,652.09",
-        "reward_amount": "$2,385.21",
-        "potential_profit": "$733.12"
-      }
-    },
-    {
-      "section": "Professional Signal Monitoring System",
-      "monitoring_method": "Real-time WebSocket monitoring with Kraken live data",
-      "filters": [
-        "All Signals",
-        "Active",
-        "Completed",
-        "Buy",
-        "Sell",
-        "Target",
-        "Stop",
-        "Demo"
-      ],
-      "actions": [
-        "Export",
-        "Clear"
-      ],
-      "performance_metrics": {
-        "total_signals": 0,
-        "active_signals": 0,
-        "win_rate": "0%",
-        "total_pnl": "$0.00"
-      },
-      "message": "No professional signals yet. Click \"Demo\" to test the system."
-    },
-    {
-      "section": "Comprehensive Indicator Dashboard",
-      "total_indicators_calculated": 53,
-      "trend_indicators": {
-        "APO": 19.3870,
-        "Aroon": 40.0000,
-        "BOP": 0.2250,
-        "CFO": -2.5290,
-        "CCI": -36.0010,
-        "DEMA": 103237.6229,
-        "EMA": 103290.4207,
-        "Mass Index": 23.0091,
-        "MACD": 28.7328,
-        "MMAX": 103255.9000,
-        "MMIN": 102869.7000,
-        "MSUM": 412473.7000,
-        "PSAR": -1.0000,
-        "Qstick": -28.6143,
-        "KDJ": 28.2440,
-        "RMA": 103228.8383,
-        "SMA": 103202.0000,
-        "Since Change": 0.0000,
-        "TRIMA": 103081.9167,
-        "TRIX": -0.0005,
-        "TEMA": 103259.0903,
-        "Typical Price": 103096.3667,
-        "VWMA": 103765.5275,
-        "Vortex": 0.9071
-      },
-      "momentum_indicators": {
-        "AO": 173.4026,
-        "CMO": "NaN",
-        "Ichimoku Cloud": 103382.9500,
-        "PPO": 0.0278,
-        "PVO": -38.1897,
-        "ROC": 0.0542,
-        "RSI": 49.9024,
-        "Stochastic": 41.3330,
-        "Williams %R": -58.6670
-      },
-      "volatility_indicators": {
-        "Acceleration Bands": 105015.8933,
-        "ATR": 479.2000,
-        "Bollinger Bands": 104335.8526,
-        "BB Width": 0.0147,
-        "Chandelier Exit": 102575.1273,
-        "Donchian Channel": 103255.9000,
-        "Keltner Channel": 103274.3842,
-        "Moving Std Dev": 148.5754,
-        "Projection Oscillator": 25.5053,
-        "True Range": 479.2000,
-        "Ulcer Index": 0.8428
-      },
-      "volume_indicators": {
-        "A/D": "NaN",
-        "CMF": "NaN",
-        "EMV": "NaN",
-        "Force Index": -1265.5169,
-        "MFI": 65.0241,
-        "NVI": 999.6400,
-        "OBV": -7590.0910,
-        "VPT": -65.8886,
-        "VWAP": 103443.0252
-      }
-    },
-    {
-      "section": "Signal History & Performance",
-      "filters": [
-        "All Signals",
-        "Taken",
-        "Pending",
-        "Completed",
-        "Stats"
-      ],
-      "performance_statistics": {
-        "total_signals": 0,
-        "taken": 0,
-        "completed": 0,
-        "win_rate": "0.0%"
-      },
-      "message": "No signal history found. Take or ignore some signals to see them here."
-    },
-    {
-      "section": "Strategy Dashboard",
-      "total_strategies": 24,
-      "consensus": "NEUTRAL",
-      "signal_distribution": {
-        "buy_signals": "8 (33.3%)",
-        "sell_signals": "8 (33.3%)",
-        "hold_signals": "8 (33.3%)"
-      },
-      "strategy_signals_by_category": {
-        "trend_strategies": {
-          "APO": "BUY",
-          "Aroon": "HOLD",
-          "BOP": "BUY",
-          "CFO": "SELL",
-          "KDJ": "HOLD",
-          "MACD": "SELL",
-          "PSAR": "SELL",
-          "Typical Price": "BUY",
-          "VWMA": "BUY",
-          "Vortex": "SELL"
+    "title": "crypto-trading-signals-fixed",
+    "url": "https://t4zn04tzfjid.space.minimax.io/",
+    "summary": "The page functions as a live crypto trading signal platform, exclusively utilizing Kraken data. It presents a comprehensive array of features including 53 technical indicators, 24 trading strategies, and real-time market data monitoring via WebSocket. The primary goal is to provide actionable trading signals, which are displayed in a 'Professional Signal Monitoring System' that tracks active and completed trades. Users can also see a currently highlighted 'HOLD' signal with detailed entry, target, and stop-loss levels, along with performance metrics, a zoomable price chart, and an indicator dashboard.",
+    "key_points": [
+        "Real-time market data sourced exclusively from Kraken API.",
+        "Features 53 technical indicators and 24 predefined trading strategies.",
+        "Professional Signal Monitoring System provides live data on active and completed BUY/SELL signals.",
+        "Performance metrics include Win Rate, Total P&L, and best/worst trade details.",
+        "A main 'HOLD' signal is prominently displayed with enhanced confidence and detailed trade levels.",
+        "Includes a zoomable price chart with signal history markers (Buy/Sell).",
+        "Comprehensive Indicator Dashboard for Trend, Momentum, Volatility, and Volume indicators.",
+        "Strategy Dashboard shows consensus across different strategy types (Buy/Sell/Hold).",
+        "Supports live trading features like smart notifications and hotkey actions."
+    ],
+    "relevant_links": [],
+    "trading_signals": [
+        {
+            "context": "Main Display / Currently Focused Signal",
+            "cryptocurrency": "BTC/USDT",
+            "timeframe": "5M",
+            "type": "HOLD",
+            "strategy": "Combined",
+            "timestamp": null,
+            "status": "CURRENTLY_DISPLAYED",
+            "confidence": 50.0,
+            "entry_price": 101720.10,
+            "target_price": 102072.56,
+            "stop_loss_price": 101463.77,
+            "risk_reward_ratio": "1:1.5",
+            "selected_risk_reward_ratio": "1:2.5",
+            "current_price": 101720.10,
+            "pnl": 0.00
         },
-        "momentum_strategies": {
-          "AO": "BUY",
-          "Ichimoku": "SELL",
-          "RSI2": "HOLD",
-          "Stochastic": "HOLD",
-          "Williams %R": "HOLD"
+        {
+            "context": "Professional Signal Monitor",
+            "cryptocurrency": "AVAX/USDT",
+            "timeframe": "15M",
+            "type": "SELL",
+            "strategy": "Combined",
+            "timestamp": "Nov 8, 04:52 PM",
+            "status": "ACTIVE",
+            "entry_price": 105244.95,
+            "target_price": 102539.05,
+            "stop_loss_price": 106327.32,
+            "current_price": 105244.95,
+            "pnl": 0.00,
+            "confidence": 74.8,
+            "risk_reward_ratio": "2.5"
         },
-        "volatility_strategies": {
-          "Acceleration Bands": "SELL",
-          "Bollinger Bands": "HOLD",
-          "Projection Oscillator": "BUY"
+        {
+            "context": "Professional Signal Monitor",
+            "cryptocurrency": "BTC/USDT",
+            "timeframe": "4H",
+            "type": "SELL",
+            "strategy": "Combined",
+            "timestamp": "Nov 8, 04:52 PM",
+            "status": "ACTIVE",
+            "entry_price": 80408.66,
+            "target_price": 71167.13,
+            "stop_loss_price": 84105.27,
+            "current_price": 80408.66,
+            "pnl": 0.00,
+            "confidence": 87.3,
+            "risk_reward_ratio": "2.5"
         },
-        "volume_strategies": {
-          "CMF": "HOLD",
-          "EMV": "HOLD",
-          "Force Index": "SELL",
-          "MFI": "BUY",
-          "NVI": "SELL",
-          "VWAP": "BUY"
+        {
+            "context": "Professional Signal Monitor",
+            "cryptocurrency": "ETH/USDT",
+            "timeframe": "5M",
+            "type": "BUY",
+            "strategy": "Combined",
+            "timestamp": "Nov 8, 04:52 PM",
+            "status": "ACTIVE",
+            "entry_price": 50055.75,
+            "target_price": 50670.79,
+            "stop_loss_price": 49809.73,
+            "current_price": 50055.75,
+            "pnl": 0.00,
+            "confidence": 83.7,
+            "risk_reward_ratio": "2.5"
+        },
+        {
+            "context": "Professional Signal Monitor",
+            "cryptocurrency": "DOT/USDT",
+            "timeframe": "1D",
+            "type": "BUY",
+            "strategy": "Combined",
+            "timestamp": "Nov 8, 04:52 PM",
+            "status": "ACTIVE",
+            "entry_price": 117253.23,
+            "target_price": 137589.57,
+            "stop_loss_price": 109118.69,
+            "current_price": 117253.23,
+            "pnl": 0.00,
+            "confidence": 89.1,
+            "risk_reward_ratio": "2.5"
+        },
+        {
+            "context": "Professional Signal Monitor",
+            "cryptocurrency": "ADA/USDT",
+            "timeframe": "15M",
+            "type": "BUY",
+            "strategy": "Combined",
+            "timestamp": "Nov 8, 04:52 PM",
+            "status": "ACTIVE",
+            "entry_price": 129374.07,
+            "target_price": 133000.47,
+            "stop_loss_price": 127923.51,
+            "current_price": 129374.07,
+            "pnl": 0.00,
+            "confidence": 82.4,
+            "risk_reward_ratio": "2.5"
+        },
+        {
+            "context": "Professional Signal Monitor",
+            "cryptocurrency": "BTC/USDT",
+            "timeframe": "5M",
+            "type": "SELL",
+            "strategy": "Dynamic Risk Management",
+            "timestamp": "Nov 8, 04:51 PM",
+            "status": "COMPLETED",
+            "entry_price": 70318.27,
+            "target_price": 69373.90,
+            "stop_loss_price": 70696.02,
+            "current_price": 101749.20,
+            "pnl": -377.75,
+            "confidence": 91.6,
+            "risk_reward_ratio": "2.5"
+        },
+        {
+            "context": "Professional Signal Monitor",
+            "cryptocurrency": "BTC/USDT",
+            "timeframe": "1H",
+            "type": "BUY",
+            "strategy": "Combined",
+            "timestamp": "Nov 8, 04:50 PM",
+            "status": "ACTIVE",
+            "entry_price": 101755.20,
+            "target_price": 103790.30,
+            "stop_loss_price": 99720.10,
+            "current_price": 101755.20,
+            "pnl": 0.00,
+            "confidence": 85.0,
+            "risk_reward_ratio": "2.5"
         }
-      }
-    },
-    {
-      "section": "Indicator Values & Strategy Comparison",
-      "instrument": "BTC/USDT",
-      "timeframe": "1H",
-      "rsi_14_period": {
-        "category": "Momentum",
-        "current_value": 49.90,
-        "signal": "Bearish Territory",
-        "oversold_threshold": "≤ 30",
-        "overbought_threshold": "≥ 70",
-        "range": "10.8 - 79.9"
-      },
-      "macd_12_26_9": {
-        "category": "Trend",
-        "macd_line": 28.7328,
-        "signal_line": 104.4352,
-        "histogram": -75.7023,
-        "signal": "Bearish (Potential Sell)",
-        "macd_vs_signal": "Below",
-        "momentum_sentiment": "Bearish",
-        "range": "-2385.491 - 908.545"
-      },
-      "strategy_comparison": {
-        "rsi_strategy": "HOLD",
-        "macd_strategy": "HOLD",
-        "combined_strategy": "HOLD"
-      },
-      "data_statistics": {
-        "data_points": 707,
-        "last_update": "11:44:26 AM"
-      }
-    },
-    {
-      "section": "Live Market Information",
-      "data_source": "Kraken API (Live)",
-      "symbol": "BTC/USDT",
-      "timeframe": "1 Hour",
-      "data_points_count": 721,
-      "current_price": "$103,255.90",
-      "24h_change_percentage": "0.10%"
-    },
-    {
-      "section": "Live Trading Features",
-      "features": [
-        "Real Market Data: All trading signals are based on real-time data from Kraken exchange. NO simulation or mock data - only live market information.",
-        "Professional Signal Tracking: Complete signal history with win rate calculation, performance analytics, and outcome tracking based on real market data.",
-        "Smart Notifications: Audio alerts and browser notifications with confidence-based filtering and customizable alert settings for live trading signals.",
-        "Hotkey Support: Quick trade actions with keyboard shortcuts: T (Take), I (Ignore), Spacebar (Refresh live data)."
-      ]
-    },
-    {
-      "section": "Classic Signal Display",
-      "current_signal": "HOLD",
-      "confidence": "50.0%"
-    }
-  ],
-  "relevant_links": [],
-  "file_name": "crypto_trading_signals_fixed.json"
+    ],
+    "file_name": "crypto_trading_signals_fixed.json"
 }
 ```

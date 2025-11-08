@@ -1,0 +1,20 @@
+📄 Extracted from page: crypto-trading-signals-corrected
+URL: https://osigv5v3kpd8.space.minimax.io/
+
+Extracted content:
+```json
+{
+  "title": "crypto-trading-signals-corrected",
+  "url": "https://osigv5v3kpd8.space.minimax.io/",
+  "summary": "The page presents a live crypto trading platform powered by real-time data from the Kraken API, displaying signals and market information for Bitcoin (BTC/USDT). It features 53 technical indicators, 24 trading strategies, and performance metrics. While the data feed is confirmed live and current, some specific technical indicators show 'NaN' values, and the signal history for past trades is currently empty.",
+  "key_points": [
+    "**Current State of Data:** The platform uses 'Live Kraken Data Only' and confirms 'Real-Time Status: Live Data' from the Kraken API. The 'Last Update' timestamp indicates the data is current as of 4:48:36 PM.",
+    "**Error Messages:** No explicit error messages are displayed on the page regarding system functionality or data feed issues.",
+    "**Data Loading Status:** The 'Zoomable Price Chart' section indicates 'Data: ✅ (721 points)', confirming that price data has been successfully loaded for visualization. Real-time WebSocket monitoring is in place.",
+    "**Displayed Data:** The page prominently displays a 'HOLD' trading signal for BTC/USDT on a 1-Hour timeframe, including confidence (50.0% LOW), entry, target, stop loss, and current market price ($101,709.30). It also shows a comprehensive dashboard of 53 technical indicators and 24 trading strategies, with specific values for RSI (43.35) and MACD (-100.0667). Performance metrics for a completed trade (SELL • DOT/USDT) are shown.",
+    "**Missing Data/Information:**\n  - **Indicator Values:** Several technical indicators, particularly under 'Momentum Indicators' (e.g., CMONaN) and 'Volume Indicators' (e.g., A/D, CMF, EMV), show 'NaN' (Not a Number) values, indicating that data for these specific calculations is either not available or could not be computed at this time.\n  - **Chart Signals:** The chart status mentions 'Signals: ❌ (1 total)', which implies that while a signal is present, its display or completeness on the chart might be limited or indicate a specific condition.\n  - **Signal History:** The 'Signal History & Performance' section explicitly states 'No signal history found', meaning there are no past taken, pending, or completed signals recorded for performance statistics on this user's account yet."
+  ],
+  "relevant_links": [],
+  "file_name": "crypto_trading_data_status.json"
+}
+```

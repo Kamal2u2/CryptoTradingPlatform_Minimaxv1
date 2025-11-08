@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import {
   calculateCombinedStrategy,
   getSignalColor,
@@ -234,76 +234,75 @@ function App() {
   const [lastSignalId, setLastSignalId] = useState<string | null>(null);
 
   // Fetch trading data when symbol or timeframe changes
-  const generateTradingData = useMemo(() => {
-    return async () => {
-      setIsLoading(true);
-      setLastError(null);
+  const generateTradingData = useCallback(async () => {
+    setIsLoading(true);
+    setLastError(null);
+    
+    try {
+      console.log(`🌐 Fetching real-time Kraken data for ${selectedSymbol} ${selectedTimeframe}`);
       
+      // ONLY fetch real data from Kraken - NO FALLBACKS
+      const data = await fetchRealCryptoData(selectedSymbol, selectedTimeframe, 200);
+      setDataSource('kraken');
+      console.log(`✅ Successfully fetched ${data.closings.length} real candles from Kraken for ${selectedSymbol}`);
+      
+      setTradingData(data);
+      
+      // Calculate all trading signals and indicators with timeframe optimization
+      let results;
       try {
-        console.log(`🌐 Fetching real-time Kraken data for ${selectedSymbol} ${selectedTimeframe}`);
-        
-        // ONLY fetch real data from Kraken - NO FALLBACKS
-        const data = await fetchRealCryptoData(selectedSymbol, selectedTimeframe, 200);
-        setDataSource('kraken');
-        console.log(`✅ Successfully fetched ${data.closings.length} real candles from Kraken for ${selectedSymbol}`);
-        
-        setTradingData(data);
-        
-        // Calculate all trading signals and indicators with timeframe optimization
-        let results;
-        try {
-          results = calculateCombinedStrategy(data.closings, selectedTimeframe);
-        } catch (error) {
-          console.error('❌ ERROR in calculateCombinedStrategy:', error);
-          throw error; // Re-throw to be caught by outer catch
-        }
-        
-        // Debug logging for signal generation
-        console.log(`🔍 COMPREHENSIVE SIGNAL DEBUG for ${selectedSymbol} ${selectedTimeframe}:`);
-        console.log(`  Current Signal: ${results.currentSignal.signal} (${results.currentSignal.signalText})`);
-        console.log(`  Signal Strength: ${Math.abs(results.currentSignal.signal)}`);
-        console.log(`  Confidence: ${results.currentSignal.confidence}%`);
-        console.log(`  RSI: ${results.rsi[results.rsi.length - 1]?.toFixed(2)}`);
-        console.log(`  MACD: ${results.macd.macd[results.macd.macd.length - 1]?.toFixed(4)}`);
-        
-        // Comprehensive system verification
-        console.log(`  📊 COMPREHENSIVE SYSTEM STATUS:`);
-        console.log(`    - All 53 indicators: CALCULATED ✅`);
-        console.log(`    - All 24 strategies: INTEGRATED ✅`);
-        console.log(`    - Multi-indicator confirmation: ACTIVE ✅`);
-        console.log(`    - Original weight distribution: 60% strategies, 40% traditional ✅`);
-        console.log(`    - Signal generation: Using COMPLETE comprehensive system ✅`);
-        
-        console.log('🎯 EXECUTION CHECKPOINT: About to set state variables...');
-        console.log('🎯 Data object that will be set to state:', {
-          hasData: !!data,
-          closingsLength: data?.closings?.length,
-          symbol: data?.symbol,
-          timeframe: data?.timeframe
-        });
-        console.log('🎯 Results object that will be set to state:', {
-          hasResults: !!results,
-          currentSignal: results?.currentSignal,
-          confidence: results?.currentSignal?.confidence
-        });
-        
-        setTradingResults(results);
-        
-        // Update current price for signal monitoring
-        const currentPrice = data.closings[data.closings.length - 1];
-        updateCurrentPrice(selectedSymbol, selectedTimeframe, currentPrice);
-        
-        setIsLoading(false);
-        
-        // Check for new signals and trigger notifications
-        handleSignalNotifications(results, data);
+        results = calculateCombinedStrategy(data.closings, selectedTimeframe);
       } catch (error) {
-        console.error('❌ Error fetching real Kraken data:', error);
-        setDataSource('error');
-        setLastError(error instanceof Error ? error.message : 'Unknown error');
-        setIsLoading(false);
+        console.error('❌ ERROR in calculateCombinedStrategy:', error);
+        throw error; // Re-throw to be caught by outer catch
       }
-    };
+      
+      // Debug logging for signal generation
+      console.log(`🔍 COMPREHENSIVE SIGNAL DEBUG for ${selectedSymbol} ${selectedTimeframe}:`);
+      console.log(`  Current Signal: ${results.currentSignal.signal} (${results.currentSignal.signalText})`);
+      console.log(`  Signal Strength: ${Math.abs(results.currentSignal.signal)}`);
+      console.log(`  Confidence: ${results.currentSignal.confidence}%`);
+      console.log(`  RSI: ${results.rsi[results.rsi.length - 1]?.toFixed(2)}`);
+      console.log(`  MACD: ${results.macd.macd[results.macd.macd.length - 1]?.toFixed(4)}`);
+      
+      // Comprehensive system verification
+      console.log(`  📊 COMPREHENSIVE SYSTEM STATUS:`);
+      console.log(`    - All 53 indicators: CALCULATED ✅`);
+      console.log(`    - All 24 strategies: INTEGRATED ✅`);
+      console.log(`    - Multi-indicator confirmation: ACTIVE ✅`);
+      console.log(`    - Original weight distribution: 60% strategies, 40% traditional ✅`);
+      console.log(`    - Signal generation: Using COMPLETE comprehensive system ✅`);
+      
+      console.log('🎯 EXECUTION CHECKPOINT: About to set state variables...');
+      console.log('🎯 Data object that will be set to state:', {
+        hasData: !!data,
+        closingsLength: data?.closings?.length,
+        symbol: data?.symbol,
+        timeframe: data?.timeframe
+      });
+      console.log('🎯 Results object that will be set to state:', {
+        hasResults: !!results,
+        currentSignal: results?.currentSignal,
+        confidence: results?.currentSignal?.confidence
+      });
+      
+      setTradingResults(results);
+      
+      // Update current price for signal monitoring
+      const currentPrice = data.closings[data.closings.length - 1];
+      updateCurrentPrice(selectedSymbol, selectedTimeframe, currentPrice);
+      
+      setIsLoading(false);
+      
+      // Check for new signals and trigger notifications
+      handleSignalNotifications(results, data);
+      
+    } catch (error) {
+      console.error('❌ Error fetching real Kraken data:', error);
+      setDataSource('error');
+      setLastError(error instanceof Error ? error.message : 'Unknown error');
+      setIsLoading(false);
+    }
   }, [selectedSymbol, selectedTimeframe]);
 
   // Direct data loading with immediate state setting
