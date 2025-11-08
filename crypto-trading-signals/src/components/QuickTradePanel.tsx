@@ -117,6 +117,11 @@ const QuickTradePanel: React.FC<QuickTradePanelProps> = ({
   const handleSignalAction = (action: 'taken' | 'ignored') => {
     if (!tradingLevels || currentSignal.signal === 0) return;
 
+    console.log('🚨 [QUICK TRADE PANEL] Signal action triggered:', action);
+    console.log('🚨 [QUICK TRADE PANEL] Current signal data:', {
+      symbol, timeframe, signal: currentSignal.signal, entryPrice: currentPrice
+    });
+
     if (action === 'taken') {
       // Check if this specific signal is already being created
       const signalCheckData = {
@@ -126,11 +131,16 @@ const QuickTradePanel: React.FC<QuickTradePanelProps> = ({
         entryPrice: currentPrice
       };
       
+      console.log('🚨 [QUICK TRADE PANEL] Checking if signal is being created...');
+      console.log('🚨 [QUICK TRADE PANEL] Signal hash:', `${symbol}-${timeframe}-${currentSignal.signal}-${Math.round(currentPrice)}`);
+      
       if (professionalSignalManager.isSignalBeingCreated(signalCheckData)) {
-        console.log('⚠️ This specific signal is already being created, preventing duplicate from QuickTradePanel');
+        console.log('🚨 [QUICK TRADE PANEL] BLOCKED - Signal is already being created');
         showBrowserNotification('Duplicate Prevention', 'This signal is already being created, please wait');
         return;
       }
+      
+      console.log('🚨 [QUICK TRADE PANEL] Proceeding to create signal...');
       
       // Add signal to Professional Signal Monitoring System
       const signalId = professionalSignalManager.addSignal({
@@ -147,7 +157,7 @@ const QuickTradePanel: React.FC<QuickTradePanelProps> = ({
       });
 
       if (signalId) {
-        console.log(`✅ Signal saved to monitoring system from QuickTradePanel: ${signalId}`);
+        console.log(`✅ [QUICK TRADE PANEL] Signal created successfully: ${signalId}`);
         
         // Show success notification
         showBrowserNotification('Signal Saved', `${currentSignal.signalText} signal saved to monitoring system`);
@@ -158,7 +168,7 @@ const QuickTradePanel: React.FC<QuickTradePanelProps> = ({
           true
         );
       } else {
-        console.log('❌ Failed to create signal from QuickTradePanel');
+        console.log('❌ [QUICK TRADE PANEL] Failed to create signal');
         showBrowserNotification('Error', 'Failed to create signal. Please try again.');
       }
     } else {
