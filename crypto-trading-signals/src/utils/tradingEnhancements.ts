@@ -343,60 +343,82 @@ export function calculateTimeframeOptimizedLevels(
   // Use the user's selected R:R ratio as the primary target
   const userSelectedRR = Math.max(1.5, Math.min(3.0, targetRiskRewardRatio));
   
-  // Calculate actual price levels using proper ATR methodology
+  // Calculate actual price levels using TIMEFRAME-REALISTIC methodology
   let target: number;
   let stopLoss: number;
   
+  // Apply confidence adjustment to target percentages
+  const confidenceMultiplier = 0.8 + (confidence / 100) * 0.4; // 0.8x to 1.2x range
+  
+  // Calculate realistic target and stop-loss percentages based on timeframe
+  const realisticTargetPercent = params.baseTargetPercent * confidenceMultiplier;
+  const realisticStopLossPercent = params.baseStopLossPercent * confidenceMultiplier;
+  
+  // Enforce timeframe maximum limits
+  const maxTargetPercent = Math.min(
+    realisticTargetPercent,
+    params.realisticRange.targetMax
+  );
+  const maxStopLossPercent = Math.min(
+    realisticStopLossPercent,
+    params.realisticRange.stopLossMax
+  );
+  
   if (signal >= 0.5 || (signal > 0 && signal < 0.5)) {
     // BUY signal: Target above entry, Stop-loss below entry
-    const stopLossDistance = atr * finalAtrMultiplier;
-    const targetDistance = stopLossDistance * userSelectedRR;
+    stopLoss = currentPrice * (1 - maxStopLossPercent / 100);
+    target = currentPrice * (1 + maxTargetPercent / 100);
     
-    stopLoss = currentPrice - stopLossDistance;
-    target = currentPrice + targetDistance;
-    
-    console.log(`🟢 BUY Signal Logic (ATR-Based):`, {
+    console.log(`🟢 BUY Signal Logic (Timeframe-Realistic):`, {
       signal,
       entry: currentPrice,
-      atr: atr.toFixed(2),
-      atrMultiplier: finalAtrMultiplier.toFixed(2),
-      stopLossDistance: stopLossDistance.toFixed(2),
-      targetDistance: targetDistance.toFixed(2),
+      timeframe,
+      baseTargetPercent: params.baseTargetPercent,
+      maxTargetPercent: maxTargetPercent.toFixed(3),
+      baseStopLossPercent: params.baseStopLossPercent,
+      maxStopLossPercent: maxStopLossPercent.toFixed(3),
       target: target.toFixed(2),
       stopLoss: stopLoss.toFixed(2),
-      atrMultipleInStop: (stopLossDistance / atr).toFixed(2) + 'x',
-      targetAboveEntry: target > currentPrice,
-      stopBelowEntry: stopLoss < currentPrice
+      targetPercent: ((target - currentPrice) / currentPrice * 100).toFixed(3) + '%',
+      stopLossPercent: ((currentPrice - stopLoss) / currentPrice * 100).toFixed(3) + '%'
     });
   } else if (signal <= -0.5 || (signal < 0 && signal > -0.5)) {
     // SELL signal: Target below entry, Stop-loss above entry
-    const stopLossDistance = atr * finalAtrMultiplier;
-    const targetDistance = stopLossDistance * userSelectedRR;
+    target = currentPrice * (1 - maxTargetPercent / 100);
+    stopLoss = currentPrice * (1 + maxStopLossPercent / 100);
     
-    stopLoss = currentPrice + stopLossDistance;
-    target = currentPrice - targetDistance;
-    
-    console.log(`🔴 SELL Signal Logic (ATR-Based):`, {
+    console.log(`🔴 SELL Signal Logic (Timeframe-Realistic):`, {
       signal,
       entry: currentPrice,
-      atr: atr.toFixed(2),
-      atrMultiplier: finalAtrMultiplier.toFixed(2),
-      stopLossDistance: stopLossDistance.toFixed(2),
-      targetDistance: targetDistance.toFixed(2),
+      timeframe,
+      baseTargetPercent: params.baseTargetPercent,
+      maxTargetPercent: maxTargetPercent.toFixed(3),
+      baseStopLossPercent: params.baseStopLossPercent,
+      maxStopLossPercent: maxStopLossPercent.toFixed(3),
       target: target.toFixed(2),
       stopLoss: stopLoss.toFixed(2),
-      atrMultipleInStop: (stopLossDistance / atr).toFixed(2) + 'x',
-      targetBelowEntry: target < currentPrice,
-      stopAboveEntry: stopLoss > currentPrice
+      targetPercent: ((currentPrice - target) / currentPrice * 100).toFixed(3) + '%',
+      stopLossPercent: ((stopLoss - currentPrice) / currentPrice * 100).toFixed(3) + '%'
     });
   } else {
-    // HOLD signal: Conservative approach with reduced ATR multiplier
-    const conservativeMultiplier = finalAtrMultiplier * 0.8; // 20% tighter for HOLD
-    const stopLossDistance = atr * conservativeMultiplier;
-    const targetDistance = stopLossDistance * (userSelectedRR * 0.8); // Slightly lower R:R for HOLD
+    // HOLD signal: Use even more conservative approach
+    const holdTargetPercent = maxTargetPercent * 0.7; // 30% tighter for HOLD
+    const holdStopLossPercent = maxStopLossPercent * 0.7;
     
-    stopLoss = currentPrice - stopLossDistance;
-    target = currentPrice + targetDistance;
+    stopLoss = currentPrice * (1 - holdStopLossPercent / 100);
+    target = currentPrice * (1 + holdTargetPercent / 100);
+    
+    console.log(`🟡 HOLD Signal Logic (Timeframe-Realistic):`, {
+      signal,
+      entry: currentPrice,
+      timeframe,
+      holdTargetPercent: holdTargetPercent.toFixed(3),
+      holdStopLossPercent: holdStopLossPercent.toFixed(3),
+      target: target.toFixed(2),
+      stopLoss: stopLoss.toFixed(2),
+      targetPercent: ((target - currentPrice) / currentPrice * 100).toFixed(3) + '%',
+      stopLossPercent: ((currentPrice - stopLoss) / currentPrice * 100).toFixed(3) + '%'
+    });
   }
   
   // Calculate the actual R:R based on the calculated price levels
