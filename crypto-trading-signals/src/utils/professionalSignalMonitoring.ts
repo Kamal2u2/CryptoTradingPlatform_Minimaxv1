@@ -734,10 +734,15 @@ export class ProfessionalSignalManager {
     // Clear in-memory signals
     this.signals.clear();
     
-    // Clear localStorage history
+    // Clear ALL localStorage signal history (both keys)
     try {
+      // Clear Professional Signal Monitor history
       localStorage.removeItem('professional_signal_history');
-      console.log('🧹 All signals cleared successfully');
+      
+      // Clear Chart History signals
+      localStorage.removeItem('cryptoTradingSignals_history');
+      
+      console.log('🧹 All signals cleared successfully from both localStorage keys');
     } catch (error) {
       console.warn('Failed to clear signal history:', error);
     }
