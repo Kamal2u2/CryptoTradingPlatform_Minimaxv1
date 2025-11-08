@@ -178,20 +178,14 @@ export class ProfessionalSignalManager {
     // Create unique signal hash for deduplication
     const signalHash = `${signalData.symbol}-${signalData.timeframe}-${signalData.signal}-${Math.round(signalData.entryPrice || 0)}`;
     
-    console.log('🚨 [SIGNAL MANAGER] addSignalInternal called');
-    console.log('🚨 [SIGNAL MANAGER] Signal data:', signalData);
-    console.log('🚨 [SIGNAL MANAGER] Signal hash:', signalHash);
-    console.log('🚨 [SIGNAL MANAGER] Current lock set:', Array.from(this.creationLock));
-    
     // Check if this specific signal is already being created
     if (this.creationLock.has(signalHash)) {
-      console.log('🚨 [SIGNAL MANAGER] BLOCKED - Duplicate signal creation prevented:', signalHash);
+      console.log('⚠️ Duplicate signal creation prevented:', signalHash);
       return ''; // Return empty string to indicate failure
     }
     
     // Mark this signal as being created
     this.creationLock.add(signalHash);
-    console.log('🚨 [SIGNAL MANAGER] Added to lock set:', signalHash);
     
     try {
       const id = this.generateSignalId();
@@ -238,37 +232,22 @@ export class ProfessionalSignalManager {
       // Start real-time monitoring for this symbol
       this.startSymbolMonitoring(professionalSignal.symbol);
       
-      console.log(`🎯 Professional Signal Added: ${professionalSignal.signalText} ${professionalSignal.symbol} @ ${professionalSignal.entryPrice}`);
-      
       return id;
     } finally {
       // Remove signal from lock set after creation (or after error)
-      console.log('🚨 [SIGNAL MANAGER] Removing from lock set:', signalHash);
       this.creationLock.delete(signalHash);
-      console.log('🚨 [SIGNAL MANAGER] Lock set after removal:', Array.from(this.creationLock));
     }
   }
   
   // Public method for signal creation with duplicate prevention
   addSignal(signalData: Partial<ProfessionalSignalEntry>): string {
-    const signalId = this.addSignalInternal(signalData);
-    if (signalId) {
-      console.log(`✅ Signal successfully created: ${signalId}`);
-    }
-    return signalId;
+    return this.addSignalInternal(signalData);
   }
   
   // Public method to check if a specific signal is being created
   isSignalBeingCreated(signalData: Partial<ProfessionalSignalEntry>): boolean {
     const signalHash = `${signalData.symbol}-${signalData.timeframe}-${signalData.signal}-${Math.round(signalData.entryPrice || 0)}`;
-    const isLocked = this.creationLock.has(signalHash);
-    console.log('🚨 [SIGNAL MANAGER] isSignalBeingCreated check:', {
-      signalData,
-      signalHash,
-      isLocked,
-      currentLockSet: Array.from(this.creationLock)
-    });
-    return isLocked;
+    return this.creationLock.has(signalHash);
   }
 
   // Public method to check if any signal creation is in progress

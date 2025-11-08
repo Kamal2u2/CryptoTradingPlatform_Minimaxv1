@@ -1,6 +1,5 @@
 // Extended Trading Calculations - Phase 1 Enhancements
 import type { CombinedResults, OHLCVData } from './tradingCalculations';
-import { professionalSignalManager } from './professionalSignalMonitoring';
 
 // Risk-Reward Ratio Types
 export type RiskRewardRatio = 2 | 2.5 | 3;
@@ -571,7 +570,10 @@ export function saveSignalToHistory(entry: SignalHistoryEntry): void {
       } : null
     }, null, 2));
     
-    // Also import signal into Professional Signal Manager for display in Professional Signal Monitor
+    // COMMENTED OUT: Automatic import to Professional Signal Manager
+    // This was causing signals to appear without user intent (without clicking "Take Trade")
+    // Now signals only appear in Professional Signal Monitor when user clicks "Take Trade" button
+    /*
     try {
       console.log('🏢 [IMPORTING TO PROFESSIONAL SIGNAL MANAGER]');
       
@@ -615,6 +617,7 @@ export function saveSignalToHistory(entry: SignalHistoryEntry): void {
       console.warn('⚠️ [FAILED TO IMPORT TO PROFESSIONAL SIGNAL MANAGER]', importError);
       // Don't fail the entire operation if import fails
     }
+    */
     
     // Dispatch custom event to notify chart of signal changes
     if (typeof window !== 'undefined') {

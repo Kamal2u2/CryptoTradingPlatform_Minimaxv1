@@ -223,7 +223,6 @@ const ProfessionalSignalDashboard: React.FC<ProfessionalSignalDashboardProps> = 
     });
     
     // Step 1: Add to Professional Signal Manager (with duplicate prevention)
-    console.log('🏢 [DEMO SIGNAL] Adding to Professional Signal Manager...');
     
     // Check if this specific signal is already being created
     const signalCheckData = {
@@ -234,7 +233,6 @@ const ProfessionalSignalDashboard: React.FC<ProfessionalSignalDashboardProps> = 
     };
     
     if (professionalSignalManager.isSignalBeingCreated(signalCheckData)) {
-      console.log('⚠️ [DEMO SIGNAL] This specific signal is already being created, preventing duplicate');
       return;
     }
     
@@ -250,12 +248,10 @@ const ProfessionalSignalDashboard: React.FC<ProfessionalSignalDashboardProps> = 
       riskRewardRatio: optimizedLevels.riskRewardRatio,
       strategy
     });
-    console.log('✅ [DEMO SIGNAL] Professional signal added with ID:', signalId);
 
-    // Step 2: CRITICAL FIX - Also save to Signal History System for Chart.js visualization
+    // Step 2: Also save to Signal History System for Chart.js visualization
     // This ensures signals appear on the chart as markers
     try {
-      console.log('📊 [DEMO SIGNAL] Preparing to save to Chart History...');
       const signalHistoryEntry = {
         id: signalId,
         timestamp: Date.now(),
@@ -271,19 +267,12 @@ const ProfessionalSignalDashboard: React.FC<ProfessionalSignalDashboardProps> = 
         strategy: 'Combined' as const
       };
       
-      console.log('📊 [DEMO SIGNAL] Chart history entry prepared:', signalHistoryEntry);
-      
       // Save to chart history storage
-      console.log('💾 [DEMO SIGNAL] Calling saveSignalToHistory...');
       saveSignalToHistory(signalHistoryEntry);
       
       // Dispatch custom event to trigger chart update
-      console.log('📡 [DEMO SIGNAL] Dispatching custom event...');
       if (typeof window !== 'undefined') {
         window.dispatchEvent(new CustomEvent('signalAdded', { detail: signalHistoryEntry }));
-        console.log('✅ [DEMO SIGNAL] Custom event dispatched successfully');
-      } else {
-        console.warn('⚠️ [DEMO SIGNAL] Window undefined, cannot dispatch event');
       }
       
       console.log(`📊 [DEMO SIGNAL] ✅ Signal saved to Chart History: ${symbol} ${timeframe} ${signal === 1 ? 'BUY' : 'SELL'} @ ${formatPrice(optimizedLevels.entryPrice)}`);
@@ -300,7 +289,7 @@ const ProfessionalSignalDashboard: React.FC<ProfessionalSignalDashboardProps> = 
     // Show success notification
     const newSignal = professionalSignalManager.getAllSignals().find(s => s.id === signalId);
     if (newSignal) {
-      console.log(`🎯 [DEMO SIGNAL] ✅ New ${newSignal.signalText} signal created: ${newSignal.symbol} @ ${formatPrice(newSignal.entryPrice)}`);
+      console.log(`✅ New ${newSignal.signalText} signal created: ${newSignal.symbol} @ ${formatPrice(newSignal.entryPrice)}`);
     }
   };
 

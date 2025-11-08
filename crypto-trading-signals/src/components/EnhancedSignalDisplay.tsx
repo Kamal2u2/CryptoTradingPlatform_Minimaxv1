@@ -209,11 +209,6 @@ const EnhancedSignalDisplay: React.FC<EnhancedSignalDisplayProps> = ({
   const handleSignalAction = (action: 'taken' | 'ignored') => {
     if (!tradingLevels || currentSignal.signal === 0) return;
 
-    console.log('🚨 [ENHANCED SIGNAL DISPLAY] Signal action triggered:', action);
-    console.log('🚨 [ENHANCED SIGNAL DISPLAY] Current signal data:', {
-      symbol, timeframe, signal: currentSignal.signal, entryPrice: currentPrice
-    });
-
     if (action === 'taken') {
       // Check if this specific signal is already being created
       const signalCheckData = {
@@ -223,16 +218,10 @@ const EnhancedSignalDisplay: React.FC<EnhancedSignalDisplayProps> = ({
         entryPrice: currentPrice
       };
       
-      console.log('🚨 [ENHANCED SIGNAL DISPLAY] Checking if signal is being created...');
-      console.log('🚨 [ENHANCED SIGNAL DISPLAY] Signal hash:', `${symbol}-${timeframe}-${currentSignal.signal}-${Math.round(currentPrice)}`);
-      
       if (professionalSignalManager.isSignalBeingCreated(signalCheckData)) {
-        console.log('🚨 [ENHANCED SIGNAL DISPLAY] BLOCKED - Signal is already being created');
         showBrowserNotification('Duplicate Prevention', 'This signal is already being created, please wait');
         return;
       }
-      
-      console.log('🚨 [ENHANCED SIGNAL DISPLAY] Proceeding to create signal...');
       
       // Add signal to Professional Signal Monitoring System
       const signalId = professionalSignalManager.addSignal({
@@ -249,8 +238,6 @@ const EnhancedSignalDisplay: React.FC<EnhancedSignalDisplayProps> = ({
       });
 
       if (signalId) {
-        console.log(`✅ [ENHANCED SIGNAL DISPLAY] Signal created successfully: ${signalId}`);
-        
         // Mark signal as taken to prevent duplicates
         setSignalTaken(true);
         
@@ -263,7 +250,6 @@ const EnhancedSignalDisplay: React.FC<EnhancedSignalDisplayProps> = ({
           true
         );
       } else {
-        console.log('❌ [ENHANCED SIGNAL DISPLAY] Failed to create signal');
         showBrowserNotification('Error', 'Failed to create signal. Please try again.');
       }
     } else {
