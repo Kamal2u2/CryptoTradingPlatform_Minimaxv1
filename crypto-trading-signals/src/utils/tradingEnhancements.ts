@@ -279,6 +279,13 @@ export function calculateVolatilityAdjustedATR(
     currentATR = currentPrice * (params.baseStopLossPercent / 100) * 2; // 2x stop-loss as ATR estimate
   }
 
+  console.log(`📊 ATR Calculation Debug:`, {
+    timeframe,
+    currentPrice,
+    rawATR: currentATR,
+    atrAsPercent: ((currentATR / currentPrice) * 100).toFixed(3) + '%'
+  });
+
   return currentATR;
 }
 
@@ -323,75 +330,73 @@ export function calculateTimeframeOptimizedLevels(
   // Calculate volatility-adjusted ATR
   const atr = calculateVolatilityAdjustedATR(currentPrice, highs, lows, closes, timeframe);
   
-  // Apply volatility adjustment based on confidence and market conditions
+  // FIXED: Use proper ATR multiples (1.5x, 1.75x, 2.0x) instead of percentages
+  // Default to "moderate" position size (1.75x ATR) for realistic day trading
+  const defaultAtrMultiplier = 1.75;
   const confidenceAdjustment = (confidence - 50) / 100; // -0.5 to +0.5 range
-  const volatilityFactor = Math.max(0.5, Math.min(2.0, params.volatilityAdjustment + confidenceAdjustment));
+  const volatilityFactor = Math.max(0.7, Math.min(1.3, 1 + confidenceAdjustment)); // 0.7 to 1.3 range
   
-  // Calculate base percentages with volatility scaling
-  let targetPercent = params.baseTargetPercent * volatilityFactor;
-  let stopLossPercent = params.baseStopLossPercent * volatilityFactor;
+  // Apply signal strength and confidence adjustments
+  const signalStrengthMultiplier = 0.9 + (confidence / 100) * 0.2; // 0.9 to 1.1 range
+  const finalAtrMultiplier = defaultAtrMultiplier * volatilityFactor * signalStrengthMultiplier;
   
-  // Ensure targets stay within realistic range for the timeframe
-  targetPercent = Math.max(params.realisticRange.targetMin, 
-                   Math.min(params.realisticRange.targetMax, targetPercent));
-  stopLossPercent = Math.max(params.realisticRange.stopLossMin, 
-                      Math.min(params.realisticRange.stopLossMax, stopLossPercent));
-  
-  // Adjust for signal strength (higher confidence = tighter stops, higher targets)
-  const signalStrengthMultiplier = 0.8 + (confidence / 100) * 0.4; // 0.8 to 1.2 range
-  
-  // Use the user's selected R:R ratio as the primary target, but ensure it's within reasonable bounds
+  // Use the user's selected R:R ratio as the primary target
   const userSelectedRR = Math.max(1.5, Math.min(3.0, targetRiskRewardRatio));
   
-  // Calculate actual price levels with proper R:R maintenance
+  // Calculate actual price levels using proper ATR methodology
   let target: number;
   let stopLoss: number;
   
   if (signal >= 0.5 || (signal > 0 && signal < 0.5)) {
     // BUY signal: Target above entry, Stop-loss below entry
-    const adjustedStopLossPercent = signal < 0.5 ? stopLossPercent * 0.9 : stopLossPercent;
-    const stopLossDistance = currentPrice * (adjustedStopLossPercent / 100) * signalStrengthMultiplier;
-    
-    // Calculate target to maintain the user's selected R:R ratio
+    const stopLossDistance = atr * finalAtrMultiplier;
     const targetDistance = stopLossDistance * userSelectedRR;
     
     stopLoss = currentPrice - stopLossDistance;
     target = currentPrice + targetDistance;
     
-    console.log(`🟢 BUY Signal Logic:`, {
+    console.log(`🟢 BUY Signal Logic (ATR-Based):`, {
       signal,
       entry: currentPrice,
+      atr: atr.toFixed(2),
+      atrMultiplier: finalAtrMultiplier.toFixed(2),
+      stopLossDistance: stopLossDistance.toFixed(2),
+      targetDistance: targetDistance.toFixed(2),
       target: target.toFixed(2),
       stopLoss: stopLoss.toFixed(2),
+      atrMultipleInStop: (stopLossDistance / atr).toFixed(2) + 'x',
       targetAboveEntry: target > currentPrice,
       stopBelowEntry: stopLoss < currentPrice
     });
   } else if (signal <= -0.5 || (signal < 0 && signal > -0.5)) {
     // SELL signal: Target below entry, Stop-loss above entry
-    const adjustedStopLossPercent = signal > -0.5 ? stopLossPercent * 0.9 : stopLossPercent;
-    const stopLossDistance = currentPrice * (adjustedStopLossPercent / 100) * signalStrengthMultiplier;
-    
-    // Calculate target to maintain the user's selected R:R ratio
+    const stopLossDistance = atr * finalAtrMultiplier;
     const targetDistance = stopLossDistance * userSelectedRR;
     
     stopLoss = currentPrice + stopLossDistance;
     target = currentPrice - targetDistance;
     
-    console.log(`🔴 SELL Signal Logic:`, {
+    console.log(`🔴 SELL Signal Logic (ATR-Based):`, {
       signal,
       entry: currentPrice,
+      atr: atr.toFixed(2),
+      atrMultiplier: finalAtrMultiplier.toFixed(2),
+      stopLossDistance: stopLossDistance.toFixed(2),
+      targetDistance: targetDistance.toFixed(2),
       target: target.toFixed(2),
       stopLoss: stopLoss.toFixed(2),
+      atrMultipleInStop: (stopLossDistance / atr).toFixed(2) + 'x',
       targetBelowEntry: target < currentPrice,
       stopAboveEntry: stopLoss > currentPrice
     });
   } else {
-    // HOLD signal: Conservative approach
-    const conservativeTargetPercent = targetPercent * 0.7;
-    const conservativeStopLossPercent = stopLossPercent * 0.8;
+    // HOLD signal: Conservative approach with reduced ATR multiplier
+    const conservativeMultiplier = finalAtrMultiplier * 0.8; // 20% tighter for HOLD
+    const stopLossDistance = atr * conservativeMultiplier;
+    const targetDistance = stopLossDistance * (userSelectedRR * 0.8); // Slightly lower R:R for HOLD
     
-    target = currentPrice * (1 + conservativeTargetPercent / 100);
-    stopLoss = currentPrice * (1 - conservativeStopLossPercent / 100);
+    stopLoss = currentPrice - stopLossDistance;
+    target = currentPrice + targetDistance;
   }
   
   // Calculate the actual R:R based on the calculated price levels

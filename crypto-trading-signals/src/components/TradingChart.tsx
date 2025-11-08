@@ -107,11 +107,20 @@ const TradingChart: React.FC<TradingChartProps> = ({ data, results, isLoading, s
     
     console.log('✅ [CHART SIGNAL LISTENER] All listeners set up');
     
-    // Also poll for changes every 2 seconds as fallback
+    // Poll for changes with timeframe-optimized intervals
+    const getPollInterval = (timeframe: string) => {
+      switch (timeframe) {
+        case '1m': return 10000;  // 10 seconds for scalping
+        case '5m': return 15000;  // 15 seconds for short-term
+        case '15m': return 30000; // 30 seconds for moderate
+        default: return 30000;    // 30 seconds for longer timeframes
+      }
+    };
+
     const pollInterval = setInterval(() => {
-      console.log('⏰ [CHART POLLING] Poll update triggered');
+      console.log(`⏰ [CHART POLLING] Poll update triggered (${timeframe} = ${getPollInterval(timeframe)/1000}s)`);
       updateSignalVersion();
-    }, 2000);
+    }, getPollInterval(timeframe));
     
     return () => {
       console.log('🧹 [CHART SIGNAL LISTENER] Cleaning up listeners');
