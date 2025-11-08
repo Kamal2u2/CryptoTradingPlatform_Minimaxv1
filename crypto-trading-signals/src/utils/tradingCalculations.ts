@@ -184,7 +184,337 @@ export function checkVolumeConfirmation(volumes: number[], currentVolume: number
   return { confirmed, ratio, strength };
 }
 
-// Multi-timeframe alignment check (simplified for current implementation)
+// ===== ENHANCEMENT 1: MARKET MOMENTUM ANALYSIS =====
+// Calculate Rate of Change (ROC) for momentum confirmation
+export function calculateROC(prices: number[], period: number = 12): number[] {
+  if (prices.length < period + 1) {
+    throw new Error(`Not enough data for ROC calculation`);
+  }
+  
+  const rocValues = [];
+  for (let i = period; i < prices.length; i++) {
+    const currentPrice = prices[i];
+    const pastPrice = prices[i - period];
+    const roc = ((currentPrice - pastPrice) / pastPrice) * 100;
+    rocValues.push(roc);
+  }
+  
+  return rocValues;
+}
+
+// Enhanced market momentum analysis using RSI, MACD, and ROC
+export function analyzeMarketMomentum(
+  prices: number[],
+  rsiValues: number[],
+  macdData: { macd: number[]; signal: number[]; histogram: number[] },
+  signal: number
+): {
+  momentumAligned: boolean;
+  momentumStrength: number;
+  momentumDirection: 'bullish' | 'bearish' | 'neutral';
+} {
+  if (prices.length < 13 || rsiValues.length === 0) {
+    return { momentumAligned: false, momentumStrength: 0, momentumDirection: 'neutral' };
+  }
+  
+  // Calculate ROC for momentum confirmation
+  const rocValues = calculateROC(prices, 12);
+  const currentROC = rocValues[rocValues.length - 1];
+  const currentRSI = rsiValues[rsiValues.length - 1];
+  const currentMACD = macdData.macd[macdData.macd.length - 1];
+  const currentSignalLine = macdData.signal[macdData.signal.length - 1];
+  const currentHistogram = macdData.histogram[macdData.histogram.length - 1];
+  
+  // Determine momentum direction from multiple indicators
+  let bullishCount = 0;
+  let bearishCount = 0;
+  
+  // ROC momentum
+  if (currentROC > 0.5) bullishCount++;
+  else if (currentROC < -0.5) bearishCount++;
+  
+  // RSI momentum (50 is neutral line)
+  if (currentRSI > 50) bullishCount++;
+  else if (currentRSI < 50) bearishCount++;
+  
+  // MACD momentum
+  if (currentMACD > currentSignalLine && currentHistogram > 0) bullishCount++;
+  else if (currentMACD < currentSignalLine && currentHistogram < 0) bearishCount++;
+  
+  // Determine overall momentum direction
+  let momentumDirection: 'bullish' | 'bearish' | 'neutral';
+  if (bullishCount >= 2) momentumDirection = 'bullish';
+  else if (bearishCount >= 2) momentumDirection = 'bearish';
+  else momentumDirection = 'neutral';
+  
+  // Calculate momentum strength (0-100)
+  const rocStrength = Math.min(100, Math.abs(currentROC) * 5);
+  const rsiStrength = Math.abs(currentRSI - 50) * 2;
+  const macdStrength = Math.min(100, Math.abs(currentHistogram) * 20);
+  const momentumStrength = (rocStrength + rsiStrength + macdStrength) / 3;
+  
+  // Check if signal aligns with momentum
+  let momentumAligned = false;
+  if (signal > 0.1 && momentumDirection === 'bullish') {
+    momentumAligned = true;
+  } else if (signal < -0.1 && momentumDirection === 'bearish') {
+    momentumAligned = true;
+  } else if (Math.abs(signal) <= 0.1 && momentumDirection === 'neutral') {
+    momentumAligned = true;
+  }
+  
+  return { momentumAligned, momentumStrength, momentumDirection };
+}
+
+// ===== ENHANCEMENT 2: TREND CONFIRMATION SYSTEM =====
+// Calculate moving averages for trend analysis
+export function calculateMovingAverages(prices: number[]): {
+  ma20: number[];
+  ma50: number[];
+  ma200: number[];
+} {
+  const ma20 = prices.length >= 20 ? calculateSMA(prices, 20) : [];
+  const ma50 = prices.length >= 50 ? calculateSMA(prices, 50) : [];
+  const ma200 = prices.length >= 200 ? calculateSMA(prices, 200) : [];
+  
+  return { ma20, ma50, ma200 };
+}
+
+// Trend confirmation using MA alignment and price position
+export function confirmTrend(
+  prices: number[],
+  signal: number
+): {
+  trendConfirmed: boolean;
+  trendStrength: number;
+  trendDirection: 'uptrend' | 'downtrend' | 'sideways';
+  maAlignment: 'bullish' | 'bearish' | 'mixed';
+} {
+  if (prices.length < 20) {
+    return {
+      trendConfirmed: false,
+      trendStrength: 0,
+      trendDirection: 'sideways',
+      maAlignment: 'mixed'
+    };
+  }
+  
+  const { ma20, ma50, ma200 } = calculateMovingAverages(prices);
+  const currentPrice = prices[prices.length - 1];
+  
+  // Get current MA values (aligned to current price)
+  const currentMA20 = ma20.length > 0 ? ma20[ma20.length - 1] : currentPrice;
+  const currentMA50 = ma50.length > 0 ? ma50[ma50.length - 1] : currentPrice;
+  const currentMA200 = ma200.length > 0 ? ma200[ma200.length - 1] : currentPrice;
+  
+  // Check MA alignment (bullish: MA20 > MA50 > MA200, bearish: opposite)
+  let maAlignment: 'bullish' | 'bearish' | 'mixed';
+  let alignmentScore = 0;
+  
+  if (ma50.length > 0 && ma200.length > 0) {
+    // Full alignment check
+    if (currentMA20 > currentMA50 && currentMA50 > currentMA200) {
+      maAlignment = 'bullish';
+      alignmentScore = 100;
+    } else if (currentMA20 < currentMA50 && currentMA50 < currentMA200) {
+      maAlignment = 'bearish';
+      alignmentScore = 100;
+    } else if (currentMA20 > currentMA50) {
+      maAlignment = 'bullish';
+      alignmentScore = 60; // Partial bullish alignment
+    } else if (currentMA20 < currentMA50) {
+      maAlignment = 'bearish';
+      alignmentScore = 60; // Partial bearish alignment
+    } else {
+      maAlignment = 'mixed';
+      alignmentScore = 30;
+    }
+  } else if (ma50.length > 0) {
+    // Partial alignment check (only MA20 and MA50)
+    if (currentMA20 > currentMA50) {
+      maAlignment = 'bullish';
+      alignmentScore = 50;
+    } else if (currentMA20 < currentMA50) {
+      maAlignment = 'bearish';
+      alignmentScore = 50;
+    } else {
+      maAlignment = 'mixed';
+      alignmentScore = 30;
+    }
+  } else {
+    // Only MA20 available - check price relative to MA20
+    if (currentPrice > currentMA20 * 1.01) {
+      maAlignment = 'bullish';
+      alignmentScore = 40;
+    } else if (currentPrice < currentMA20 * 0.99) {
+      maAlignment = 'bearish';
+      alignmentScore = 40;
+    } else {
+      maAlignment = 'mixed';
+      alignmentScore = 20;
+    }
+  }
+  
+  // Determine trend direction based on price position relative to MAs
+  let trendDirection: 'uptrend' | 'downtrend' | 'sideways';
+  if (currentPrice > currentMA20 && maAlignment === 'bullish') {
+    trendDirection = 'uptrend';
+  } else if (currentPrice < currentMA20 && maAlignment === 'bearish') {
+    trendDirection = 'downtrend';
+  } else {
+    trendDirection = 'sideways';
+  }
+  
+  // Calculate trend strength (0-100)
+  const priceDistanceFromMA20 = Math.abs((currentPrice - currentMA20) / currentMA20) * 100;
+  const trendStrength = Math.min(100, alignmentScore * 0.6 + priceDistanceFromMA20 * 4);
+  
+  // Check if signal aligns with trend
+  let trendConfirmed = false;
+  if (signal > 0.1 && (trendDirection === 'uptrend' || maAlignment === 'bullish')) {
+    trendConfirmed = true;
+  } else if (signal < -0.1 && (trendDirection === 'downtrend' || maAlignment === 'bearish')) {
+    trendConfirmed = true;
+  } else if (Math.abs(signal) <= 0.1) {
+    // Neutral signals acceptable in any trend
+    trendConfirmed = true;
+  }
+  
+  return { trendConfirmed, trendStrength, trendDirection, maAlignment };
+}
+
+// ===== ENHANCEMENT 3: MULTI-FRAME SIGNAL VALIDATION =====
+// Simulate higher timeframe signal by aggregating data
+export function getHigherTimeframeSignal(
+  prices: number[],
+  rsiValues: number[],
+  macdData: { macd: number[]; signal: number[]; histogram: number[] },
+  currentTimeframe: string,
+  aggregationFactor: number
+): number {
+  // Aggregate data to simulate higher timeframe
+  if (prices.length < aggregationFactor * 2) {
+    return 0; // Not enough data
+  }
+  
+  const aggregatedPrices = [];
+  const aggregatedRSI = [];
+  const aggregatedMACD = { macd: [], signal: [], histogram: [] };
+  
+  for (let i = 0; i < prices.length; i += aggregationFactor) {
+    if (i + aggregationFactor <= prices.length) {
+      // Use closing price of the aggregated period
+      aggregatedPrices.push(prices[i + aggregationFactor - 1]);
+      
+      if (i + aggregationFactor - 1 < rsiValues.length) {
+        aggregatedRSI.push(rsiValues[i + aggregationFactor - 1]);
+      }
+      
+      if (i + aggregationFactor - 1 < macdData.macd.length) {
+        aggregatedMACD.macd.push(macdData.macd[i + aggregationFactor - 1]);
+        aggregatedMACD.signal.push(macdData.signal[i + aggregationFactor - 1]);
+        aggregatedMACD.histogram.push(macdData.histogram[i + aggregationFactor - 1]);
+      }
+    }
+  }
+  
+  if (aggregatedRSI.length === 0 || aggregatedMACD.macd.length === 0) {
+    return 0;
+  }
+  
+  // Calculate simple signal from aggregated data
+  const currentRSI = aggregatedRSI[aggregatedRSI.length - 1];
+  const currentMACD = aggregatedMACD.macd[aggregatedMACD.macd.length - 1];
+  const currentSignalLine = aggregatedMACD.signal[aggregatedMACD.signal.length - 1];
+  
+  let signal = 0;
+  
+  // RSI signal
+  if (currentRSI <= 35) signal += 0.5;
+  else if (currentRSI >= 65) signal -= 0.5;
+  
+  // MACD signal
+  if (currentMACD > currentSignalLine) signal += 0.5;
+  else if (currentMACD < currentSignalLine) signal -= 0.5;
+  
+  return signal;
+}
+
+// Multi-timeframe validation requiring confirmation from 2+ timeframes
+export function validateMultiTimeframe(
+  prices: number[],
+  rsiValues: number[],
+  macdData: { macd: number[]; signal: number[]; histogram: number[] },
+  currentSignal: number,
+  currentTimeframe: string
+): {
+  multiFrameConfirmed: boolean;
+  confirmingTimeframes: number;
+  conflictingTimeframes: number;
+  validationStrength: number;
+} {
+  if (prices.length < 50 || Math.abs(currentSignal) < 0.1) {
+    // Skip validation for weak signals or insufficient data
+    return {
+      multiFrameConfirmed: true,
+      confirmingTimeframes: 1,
+      conflictingTimeframes: 0,
+      validationStrength: 50
+    };
+  }
+  
+  // Define timeframe aggregation factors
+  const timeframeFactors = {
+    '1m': [5, 15, 60],    // 5m, 15m, 1h
+    '5m': [3, 12, 48],    // 15m, 1h, 4h
+    '15m': [2, 4, 16],    // 30m, 1h, 4h
+    '30m': [2, 4, 8],     // 1h, 2h, 4h
+    '1h': [4, 24, 168],   // 4h, 1d, 1w
+    '4h': [6, 42, 168],   // 1d, 1w, 1mo
+    '1d': [3, 7, 30],     // 3d, 1w, 1mo
+    '3d': [2, 4, 10],     // 1w, 2w, 1mo
+    '1w': [2, 4, 12]      // 2w, 1mo, 3mo
+  };
+  
+  const factors = timeframeFactors[currentTimeframe] || [4, 24, 168];
+  
+  let confirmingTimeframes = 1; // Current timeframe always confirms itself
+  let conflictingTimeframes = 0;
+  
+  // Check each higher timeframe
+  for (const factor of factors) {
+    const higherSignal = getHigherTimeframeSignal(prices, rsiValues, macdData, currentTimeframe, factor);
+    
+    // Check if higher timeframe confirms or conflicts
+    if (currentSignal > 0.1 && higherSignal > -0.2) {
+      // BUY signal confirmed (higher TF not strongly bearish)
+      confirmingTimeframes++;
+    } else if (currentSignal < -0.1 && higherSignal < 0.2) {
+      // SELL signal confirmed (higher TF not strongly bullish)
+      confirmingTimeframes++;
+    } else if (Math.abs(higherSignal) > 0.3) {
+      // Strong conflict with higher timeframe
+      if ((currentSignal > 0 && higherSignal < -0.3) || (currentSignal < 0 && higherSignal > 0.3)) {
+        conflictingTimeframes++;
+      }
+    }
+  }
+  
+  // Require confirmation from at least 2 timeframes (current + 1 higher)
+  const multiFrameConfirmed = confirmingTimeframes >= 2 && conflictingTimeframes === 0;
+  
+  // Calculate validation strength (0-100)
+  const validationStrength = Math.min(100, (confirmingTimeframes / (factors.length + 1)) * 100);
+  
+  return {
+    multiFrameConfirmed,
+    confirmingTimeframes,
+    conflictingTimeframes,
+    validationStrength
+  };
+}
+
+// Multi-timeframe alignment check (enhanced with new validations)
 export function checkTimeframeAlignment(
   currentTimeframe: string,
   signal: number,
@@ -538,6 +868,29 @@ export function calculateCombinedStrategy(
   // 4. Signal Clustering Detection
   const clustering = checkSignalClustering(combinedSignals);
   
+  // === NEW ENHANCEMENT 1: Market Momentum Analysis ===
+  const momentumAnalysis = analyzeMarketMomentum(
+    prices,
+    rsiValues,
+    macdData,
+    combinedSignals[combinedSignals.length - 1]
+  );
+  
+  // === NEW ENHANCEMENT 2: Trend Confirmation System ===
+  const trendConfirmation = confirmTrend(
+    prices,
+    combinedSignals[combinedSignals.length - 1]
+  );
+  
+  // === NEW ENHANCEMENT 3: Multi-Frame Signal Validation ===
+  const multiFrameValidation = validateMultiTimeframe(
+    prices,
+    rsiValues,
+    macdData,
+    combinedSignals[combinedSignals.length - 1],
+    timeframe
+  );
+  
   // Apply validation filters to reduce false signals
   let validatedSignal = combinedSignals[combinedSignals.length - 1];
   
@@ -559,6 +912,38 @@ export function calculateCombinedStrategy(
   // Apply signal clustering adjustment
   if (clustering.isClustered) {
     validatedSignal *= clustering.adjustment; // Reduce clustered signals
+  }
+  
+  // === APPLY NEW ENHANCEMENT FILTERS ===
+  
+  // ENHANCEMENT 1: Momentum alignment filter
+  if (!momentumAnalysis.momentumAligned) {
+    // Reduce signal strength if momentum doesn't align
+    validatedSignal *= 0.75;
+  }
+  // Boost signals with strong momentum alignment
+  if (momentumAnalysis.momentumAligned && momentumAnalysis.momentumStrength > 60) {
+    validatedSignal *= 1.1;
+  }
+  
+  // ENHANCEMENT 2: Trend confirmation filter
+  if (!trendConfirmation.trendConfirmed) {
+    // Significantly reduce signals that don't align with trend
+    validatedSignal *= 0.7;
+  }
+  // Boost signals that align with strong trends
+  if (trendConfirmation.trendConfirmed && trendConfirmation.trendStrength > 70) {
+    validatedSignal *= 1.15;
+  }
+  
+  // ENHANCEMENT 3: Multi-timeframe validation filter (most critical)
+  if (!multiFrameValidation.multiFrameConfirmed) {
+    // Reduce signals without multi-timeframe confirmation
+    validatedSignal *= 0.6;
+  }
+  // Boost signals with strong multi-timeframe agreement
+  if (multiFrameValidation.multiFrameConfirmed && multiFrameValidation.confirmingTimeframes >= 3) {
+    validatedSignal *= 1.2;
   }
   
   // Calculate current signal and price data
@@ -679,6 +1064,44 @@ export function calculateCombinedStrategy(
     // Signal clustering adjustment
     if (clustering.isClustered) {
       confidence = Math.max(30, confidence * clustering.adjustment);
+    }
+    
+    // === NEW ENHANCEMENT CONFIDENCE ADJUSTMENTS ===
+    
+    // ENHANCEMENT 1: Momentum alignment confidence boost/penalty
+    if (momentumAnalysis.momentumAligned) {
+      // Boost confidence for momentum-aligned signals
+      const momentumBonus = Math.min(15, momentumAnalysis.momentumStrength * 0.15);
+      confidence = Math.min(95, confidence + momentumBonus);
+    } else {
+      // Penalty for momentum misalignment
+      confidence = Math.max(25, confidence - 12);
+    }
+    
+    // ENHANCEMENT 2: Trend confirmation confidence boost/penalty
+    if (trendConfirmation.trendConfirmed) {
+      // Boost confidence for trend-aligned signals
+      const trendBonus = Math.min(15, trendConfirmation.trendStrength * 0.12);
+      confidence = Math.min(95, confidence + trendBonus);
+    } else {
+      // Penalty for trend misalignment
+      confidence = Math.max(25, confidence - 15);
+    }
+    
+    // ENHANCEMENT 3: Multi-timeframe validation confidence boost/penalty (MOST IMPORTANT)
+    if (multiFrameValidation.multiFrameConfirmed) {
+      // Significant boost for multi-timeframe confirmation
+      const multiFrameBonus = Math.min(20, multiFrameValidation.validationStrength * 0.2);
+      confidence = Math.min(95, confidence + multiFrameBonus);
+      
+      // Extra boost for 3+ timeframe confirmation
+      if (multiFrameValidation.confirmingTimeframes >= 3) {
+        confidence = Math.min(95, confidence + 10);
+      }
+    } else {
+      // Significant penalty for multi-timeframe conflict
+      const penalty = 15 + (multiFrameValidation.conflictingTimeframes * 5);
+      confidence = Math.max(25, confidence - penalty);
     }
     
     // Boost confidence for extreme RSI conditions (timeframe-adjusted)

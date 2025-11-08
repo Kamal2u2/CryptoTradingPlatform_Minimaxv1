@@ -3,31 +3,31 @@
     "Coordinator": {
       "1": {
         "id": "1",
-        "content": "Add simple signal persistence check",
-        "details": "Require signals to maintain strength for at least 2-3 consecutive periods to avoid one-off noise signals",
+        "content": "Add market momentum analysis",
+        "details": "Include momentum indicators (RSI, MACD momentum, price rate of change) to validate signal direction and strength",
         "status": "pending",
         "priority": "high"
       },
       "2": {
         "id": "2",
-        "content": "Implement basic market volatility filter",
-        "details": "Skip signal generation during extreme volatility periods (ATR spikes >50%) to avoid false signals",
+        "content": "Implement trend confirmation system",
+        "details": "Add trend analysis (moving average alignment, price vs MA position) to ensure signals align with overall trend direction",
         "status": "pending",
         "priority": "high"
       },
       "3": {
         "id": "3",
-        "content": "Add simple duplicate signal prevention",
-        "details": "Prevent generating the same signal type for the same symbol within 30 minutes to reduce signal spam",
+        "content": "Add multi-frame signal validation",
+        "details": "Validate signals across timeframes - require confirmation from at least 2 timeframes for signal processing",
         "status": "pending",
-        "priority": "medium"
+        "priority": "high"
       },
       "4": {
         "id": "4",
-        "content": "Implement cross-timeframe validation for high-confidence signals",
-        "details": "Only require this for signals with >0.8 confidence to ensure they align across timeframes",
+        "content": "Deploy and test enhanced signal system",
+        "details": "Build and deploy the system with momentum + trend + multiframe enhancements",
         "status": "pending",
-        "priority": "low"
+        "priority": "medium"
       }
     }
   }
