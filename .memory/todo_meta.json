@@ -24,10 +24,10 @@
       },
       "4": {
         "id": "4",
-        "content": "Deploy and test enhanced signal system",
-        "details": "Build and deploy the system with momentum + trend + multiframe enhancements",
+        "content": "Investigate and fix deployment issue",
+        "details": "The enhanced application at https://fulh0mfojv6i.space.minimax.io is returning 404 error - deployment may have failed",
         "status": "pending",
-        "priority": "medium"
+        "priority": "high"
       }
     }
   }
