@@ -225,9 +225,16 @@ const ProfessionalSignalDashboard: React.FC<ProfessionalSignalDashboardProps> = 
     // Step 1: Add to Professional Signal Manager (with duplicate prevention)
     console.log('🏢 [DEMO SIGNAL] Adding to Professional Signal Manager...');
     
-    // Check global signal creation lock
-    if (professionalSignalManager.isSignalCreationInProgress()) {
-      console.log('⚠️ [DEMO SIGNAL] Signal creation already in progress, preventing duplicate');
+    // Check if this specific signal is already being created
+    const signalCheckData = {
+      symbol,
+      timeframe,
+      signal,
+      entryPrice: optimizedLevels.entryPrice
+    };
+    
+    if (professionalSignalManager.isSignalBeingCreated(signalCheckData)) {
+      console.log('⚠️ [DEMO SIGNAL] This specific signal is already being created, preventing duplicate');
       return;
     }
     

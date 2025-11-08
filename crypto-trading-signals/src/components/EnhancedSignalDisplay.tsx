@@ -210,10 +210,17 @@ const EnhancedSignalDisplay: React.FC<EnhancedSignalDisplayProps> = ({
     if (!tradingLevels || currentSignal.signal === 0) return;
 
     if (action === 'taken') {
-      // Check global signal creation lock to prevent duplicates
-      if (professionalSignalManager.isSignalCreationInProgress()) {
-        console.log('⚠️ Signal creation already in progress, preventing duplicate from EnhancedSignalDisplay');
-        showBrowserNotification('Duplicate Prevention', 'Signal is already being created, please wait');
+      // Check if this specific signal is already being created
+      const signalCheckData = {
+        symbol,
+        timeframe,
+        signal: currentSignal.signal,
+        entryPrice: currentPrice
+      };
+      
+      if (professionalSignalManager.isSignalBeingCreated(signalCheckData)) {
+        console.log('⚠️ This specific signal is already being created, preventing duplicate from EnhancedSignalDisplay');
+        showBrowserNotification('Duplicate Prevention', 'This signal is already being created, please wait');
         return;
       }
       

@@ -575,9 +575,16 @@ export function saveSignalToHistory(entry: SignalHistoryEntry): void {
     try {
       console.log('🏢 [IMPORTING TO PROFESSIONAL SIGNAL MANAGER]');
       
-      // Check global signal creation lock
-      if (professionalSignalManager.isSignalCreationInProgress()) {
-        console.log('⚠️ [SIGNAL CREATION LOCKED] Signal creation already in progress, skipping import');
+      // Check if this specific signal is already being created
+      const signalCheckData = {
+        symbol: entry.symbol,
+        timeframe: entry.timeframe,
+        signal: (entry.signal === 0.5 || entry.signal === -0.5) ? (entry.signal > 0 ? 1 : -1) : entry.signal,
+        entryPrice: entry.entryPrice
+      };
+      
+      if (professionalSignalManager.isSignalBeingCreated(signalCheckData)) {
+        console.log('⚠️ [SIGNAL CREATION LOCKED] This specific signal is already being created, skipping import');
         return; // Skip the import if signal creation is already happening
       }
       

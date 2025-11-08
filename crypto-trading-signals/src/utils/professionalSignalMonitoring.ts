@@ -161,7 +161,7 @@ export class ProfessionalSignalManager {
   private signals = new Map<string, ProfessionalSignalEntry>();
   private priceFeeds = new Map<string, RealTimePriceFeed>();
   private monitoringInterval: NodeJS.Timeout | null = null;
-  private signalCreationInProgress = false; // Global signal creation lock
+  private creationLock = new Set<string>(); // Set-based signal creation lock with unique hashes
   
   // Multi-layer monitoring thresholds (based on professional research)
   private readonly MONITORING_INTERVAL = 1000; // 1 second for real-time monitoring
@@ -173,15 +173,19 @@ export class ProfessionalSignalManager {
     this.startProfessionalMonitoring();
   }
 
-  // Add signal with professional validation (private method with global lock)
+  // Add signal with professional validation (private method with Set-based lock)
   private addSignalInternal(signalData: Partial<ProfessionalSignalEntry>): string {
-    // Check if signal creation is already in progress
-    if (this.signalCreationInProgress) {
-      console.log('⚠️ Signal creation already in progress, preventing duplicate');
+    // Create unique signal hash for deduplication
+    const signalHash = `${signalData.symbol}-${signalData.timeframe}-${signalData.signal}-${Math.round(signalData.entryPrice || 0)}`;
+    
+    // Check if this specific signal is already being created
+    if (this.creationLock.has(signalHash)) {
+      console.log('⚠️ Duplicate signal creation prevented:', signalHash);
       return ''; // Return empty string to indicate failure
     }
     
-    this.signalCreationInProgress = true; // Set global lock
+    // Mark this signal as being created
+    this.creationLock.add(signalHash);
     
     try {
       const id = this.generateSignalId();
@@ -232,8 +236,8 @@ export class ProfessionalSignalManager {
       
       return id;
     } finally {
-      // Always release the lock, even if an error occurs
-      this.signalCreationInProgress = false;
+      // Remove signal from lock set after creation (or after error)
+      this.creationLock.delete(signalHash);
     }
   }
   
@@ -246,9 +250,15 @@ export class ProfessionalSignalManager {
     return signalId;
   }
   
-  // Public method to check if signal creation is in progress
+  // Public method to check if a specific signal is being created
+  isSignalBeingCreated(signalData: Partial<ProfessionalSignalEntry>): boolean {
+    const signalHash = `${signalData.symbol}-${signalData.timeframe}-${signalData.signal}-${Math.round(signalData.entryPrice || 0)}`;
+    return this.creationLock.has(signalHash);
+  }
+
+  // Public method to check if any signal creation is in progress
   isSignalCreationInProgress(): boolean {
-    return this.signalCreationInProgress;
+    return this.creationLock.size > 0;
   }
 
   private startSymbolMonitoring(symbol: string): void {
