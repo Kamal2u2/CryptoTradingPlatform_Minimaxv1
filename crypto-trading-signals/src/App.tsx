@@ -349,14 +349,27 @@ function App() {
     };
   }, []);
 
-  // Auto-refresh every 30 seconds for real-time data updates
+  // Dynamic refresh rate based on timeframe for day trading optimization
   useEffect(() => {
+    // Day trading optimization: faster refresh for short timeframes
+    const getRefreshInterval = (timeframe: string) => {
+      switch (timeframe) {
+        case '1m': return 10000;  // 10 seconds for scalping
+        case '5m': return 15000;  // 15 seconds for short-term
+        case '15m': return 30000; // 30 seconds for moderate
+        default: return 30000;    // 30 seconds for longer timeframes
+      }
+    };
+
+    const refreshInterval = getRefreshInterval(selectedTimeframe);
+    console.log(`⚡ Day Trading Mode: ${selectedTimeframe} refreshes every ${refreshInterval/1000}s`);
+    
     const interval = setInterval(() => {
       generateTradingData();
-    }, 30000);
+    }, refreshInterval);
 
     return () => clearInterval(interval);
-  }, [generateTradingData]);
+  }, [generateTradingData, selectedTimeframe]);
 
   // Handle signal generation requests from chart
   useEffect(() => {

@@ -757,19 +757,22 @@ export function calculateCombinedStrategy(
   const combinedSignals = [];
   
   // FIXED: Realistic signal thresholds for professional trading
-  // Lowered thresholds to allow signal generation while maintaining quality
+  // DAY TRADING OPTIMIZED: More lenient thresholds for short timeframes
   const getSignalThresholds = (tf: string) => {
     switch (tf) {
-      case '1m': return { strong: 0.4, weak: 0.2 };   // Scalping - more sensitive
-      case '5m': return { strong: 0.5, weak: 0.25 };  // Short-term - balanced
-      case '15m': return { strong: 0.6, weak: 0.3 };  // Day trading - moderate
-      case '30m': return { strong: 0.7, weak: 0.35 }; // Swing trading
-      case '1h': return { strong: 0.7, weak: 0.35 };  // FIXED: Was 0.9/0.45, now realistic
-      case '4h': return { strong: 0.8, weak: 0.4 };   // FIXED: Was 1.0/0.5, now achievable
-      case '1d': return { strong: 0.85, weak: 0.45 }; // FIXED: Was 1.1/0.55, now realistic
-      case '3d': return { strong: 0.9, weak: 0.5 };   // FIXED: Was 1.2/0.6, now achievable
-      case '1w': return { strong: 0.95, weak: 0.55 }; // FIXED: Was 1.4/0.7, now realistic
-      default: return { strong: 0.7, weak: 0.35 };    // FIXED: Was 0.9/0.45, now reasonable
+      // ULTRA-SENSITIVE for day trading
+      case '1m': return { strong: 0.3, weak: 0.15 };   // Scalping - very sensitive
+      case '5m': return { strong: 0.35, weak: 0.2 };   // Short-term - highly sensitive
+      // MODERATE for day trading
+      case '15m': return { strong: 0.45, weak: 0.25 };  // Day trading - balanced
+      case '30m': return { strong: 0.6, weak: 0.3 };    // Swing trading
+      // STANDARD for longer timeframes
+      case '1h': return { strong: 0.7, weak: 0.35 };    // Standard
+      case '4h': return { strong: 0.8, weak: 0.4 };     // Conservative
+      case '1d': return { strong: 0.85, weak: 0.45 };   // Conservative
+      case '3d': return { strong: 0.9, weak: 0.5 };     // Very conservative
+      case '1w': return { strong: 0.95, weak: 0.55 };   // Maximum conservative
+      default: return { strong: 0.6, weak: 0.3 };       // Balanced default
     }
   };
   
@@ -827,26 +830,53 @@ export function calculateCombinedStrategy(
     const sellSignals = strategySignals.filter(s => s === -1).length;
     const totalSignals = strategySignals.length;
     
-    // FIXED: Realistic strategy agreement requirements for professional trading
-    // Lowered requirements to allow signal generation across all timeframes
+    // DAY TRADING OPTIMIZED: Ultra-lenient requirements for short timeframes
+    const isShortTimeframe = (timeframe === '1m' || timeframe === '5m');
+    const isMediumTimeframe = (timeframe === '15m' || timeframe === '30m');
     
-    // Strong signals require moderate strategy agreement (REDUCED from 60% to 35%)
-    if (Math.abs(totalSignal) >= strong && (buySignals >= totalSignals * 0.35 || sellSignals >= totalSignals * 0.35)) {
+    // Adaptive agreement requirements
+    const getAgreementRequirement = (type: 'strong' | 'moderate' | 'weak' | 'ultra_weak') => {
+      if (isShortTimeframe) {
+        switch (type) {
+          case 'strong': return 0.2;    // 20% agreement (was 35%)
+          case 'moderate': return 0.15; // 15% agreement (was 25%)
+          case 'weak': return 0.1;      // 10% agreement (was 15%)
+          case 'ultra_weak': return 0.05; // 5% agreement (was 10%)
+        }
+      } else if (isMediumTimeframe) {
+        switch (type) {
+          case 'strong': return 0.25;   // 25% agreement
+          case 'moderate': return 0.2;  // 20% agreement
+          case 'weak': return 0.12;     // 12% agreement
+          case 'ultra_weak': return 0.08; // 8% agreement
+        }
+      } else {
+        switch (type) {
+          case 'strong': return 0.35;   // 35% agreement (original)
+          case 'moderate': return 0.25; // 25% agreement (original)
+          case 'weak': return 0.15;     // 15% agreement (original)
+          case 'ultra_weak': return 0.1; // 10% agreement (original)
+        }
+      }
+    };
+    
+    // Strong signals with very lenient requirements for day trading
+    if (Math.abs(totalSignal) >= strong && (buySignals >= totalSignals * getAgreementRequirement('strong') || sellSignals >= totalSignals * getAgreementRequirement('strong'))) {
       finalSignal = totalSignal > 0 ? 1 : -1;
     }
-    // Moderate signals need basic strategy support (REDUCED from 45% to 25%)
-    else if (Math.abs(totalSignal) >= weak && (buySignals >= totalSignals * 0.25 || sellSignals >= totalSignals * 0.25)) {
+    // Moderate signals with minimal requirements
+    else if (Math.abs(totalSignal) >= weak && (buySignals >= totalSignals * getAgreementRequirement('moderate') || sellSignals >= totalSignals * getAgreementRequirement('moderate'))) {
       finalSignal = totalSignal > 0 ? 0.8 : -0.8;
     }
-    // Allow weak signals for all timeframes with minimum 15% agreement (was 30% for short timeframes only)
+    // Weak signals with ultra-lenient requirements
     else if (Math.abs(totalSignal) >= 0.2) {
-      if (buySignals >= totalSignals * 0.15 || sellSignals >= totalSignals * 0.15) {
+      if (buySignals >= totalSignals * getAgreementRequirement('weak') || sellSignals >= totalSignals * getAgreementRequirement('weak')) {
         finalSignal = totalSignal > 0 ? 0.5 : -0.5;
       }
     }
-    // Ultra-weak signals for aggressive trading with just 10% agreement
+    // Ultra-weak signals for maximum day trading opportunities
     else if (Math.abs(totalSignal) >= 0.1) {
-      if (buySignals >= totalSignals * 0.1 || sellSignals >= totalSignals * 0.1) {
+      if (buySignals >= totalSignals * getAgreementRequirement('ultra_weak') || sellSignals >= totalSignals * getAgreementRequirement('ultra_weak')) {
         finalSignal = totalSignal > 0 ? 0.3 : -0.3;
       }
     }
@@ -914,36 +944,46 @@ export function calculateCombinedStrategy(
     validatedSignal *= clustering.adjustment; // Reduce clustered signals
   }
   
-  // === APPLY NEW ENHANCEMENT FILTERS ===
+  // === DAY TRADING OPTIMIZED ENHANCEMENT FILTERS ===
+  // Adaptive filtering based on timeframe for practical day trading
   
-  // ENHANCEMENT 1: Momentum alignment filter
+  const isShortTimeframe = (timeframe === '1m' || timeframe === '5m');
+  const isMediumTimeframe = (timeframe === '15m' || timeframe === '30m');
+  
+  // ENHANCEMENT 1: Momentum alignment filter (DAY TRADING FRIENDLY)
   if (!momentumAnalysis.momentumAligned) {
-    // Reduce signal strength if momentum doesn't align
-    validatedSignal *= 0.75;
+    // Much lighter penalties for day trading
+    const momentumPenalty = isShortTimeframe ? 0.85 : 0.75; // 15% vs 25% penalty
+    validatedSignal *= momentumPenalty;
   }
   // Boost signals with strong momentum alignment
   if (momentumAnalysis.momentumAligned && momentumAnalysis.momentumStrength > 60) {
-    validatedSignal *= 1.1;
+    const momentumBoost = isShortTimeframe ? 1.05 : 1.1; // 5% vs 10% boost
+    validatedSignal *= momentumBoost;
   }
   
-  // ENHANCEMENT 2: Trend confirmation filter
+  // ENHANCEMENT 2: Trend confirmation filter (ADAPTIVE STRENGTH)
   if (!trendConfirmation.trendConfirmed) {
-    // Significantly reduce signals that don't align with trend
-    validatedSignal *= 0.7;
+    // Reduced penalties for shorter timeframes
+    const trendPenalty = isShortTimeframe ? 0.8 : isMediumTimeframe ? 0.75 : 0.7; // 20% vs 25% vs 30%
+    validatedSignal *= trendPenalty;
   }
   // Boost signals that align with strong trends
   if (trendConfirmation.trendConfirmed && trendConfirmation.trendStrength > 70) {
-    validatedSignal *= 1.15;
+    const trendBoost = isShortTimeframe ? 1.08 : 1.15; // 8% vs 15% boost
+    validatedSignal *= trendBoost;
   }
   
-  // ENHANCEMENT 3: Multi-timeframe validation filter (most critical)
+  // ENHANCEMENT 3: Multi-timeframe validation filter (LEAST RESTRICTIVE FOR DAY TRADING)
   if (!multiFrameValidation.multiFrameConfirmed) {
-    // Reduce signals without multi-timeframe confirmation
-    validatedSignal *= 0.6;
+    // Minimal penalties for day trading - more opportunities
+    const multiFramePenalty = isShortTimeframe ? 0.8 : 0.6; // 20% vs 40% penalty
+    validatedSignal *= multiFramePenalty;
   }
   // Boost signals with strong multi-timeframe agreement
   if (multiFrameValidation.multiFrameConfirmed && multiFrameValidation.confirmingTimeframes >= 3) {
-    validatedSignal *= 1.2;
+    const multiFrameBoost = isShortTimeframe ? 1.1 : 1.2; // 10% vs 20% boost
+    validatedSignal *= multiFrameBoost;
   }
   
   // Calculate current signal and price data
