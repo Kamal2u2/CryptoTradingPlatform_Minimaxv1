@@ -392,20 +392,19 @@ function App() {
     // Process signals with adaptive thresholds based on timeframe
     const signalStrength = Math.abs(results.currentSignal.signal);
     
-    // Adaptive threshold: looser for short timeframes, stricter for long timeframes (Matched to signal generation)
-    // TEMPORARILY REDUCED for testing signal display
+    // Professional signal thresholds (Matched to signal generation in tradingCalculations.ts)
     const getThreshold = (tf: string) => {
       switch (tf) {
-        case '1m': return 0.02; // Very loose for scalping - REDUCED for testing
-        case '5m': return 0.04; // REDUCED for testing
-        case '15m': return 0.05; // REDUCED for testing
-        case '30m': return 0.06; // REDUCED for testing
-        case '1h': return 0.08;  // REDUCED for testing (was 0.15)
-        case '4h': return 0.1;   // REDUCED for testing
-        case '1d': return 0.12;  // REDUCED for testing (was 0.2)
-        case '3d': return 0.15;  // REDUCED for testing
-        case '1w': return 0.2;   // REDUCED for testing (was 0.3)
-        default: return 0.08;    // REDUCED for testing (was 0.15)
+        case '1m': return 0.5;  // Professional scalping threshold
+        case '5m': return 0.6;  // Professional short-term threshold
+        case '15m': return 0.7; // Professional threshold
+        case '30m': return 0.8; // Professional threshold
+        case '1h': return 0.9;  // Professional threshold
+        case '4h': return 1.0;  // Professional threshold
+        case '1d': return 1.1;  // Professional threshold
+        case '3d': return 1.2;  // Professional threshold
+        case '1w': return 1.4;  // Professional long-term threshold
+        default: return 0.9;    // Professional default threshold
       }
     };
     
