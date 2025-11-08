@@ -5,6 +5,7 @@
  */
 
 import type { OHLCVData } from './tradingCalculations';
+import { apiCache, rateLimiter, smartPolling } from './apiCache';
 
 // Kraken REST API endpoints
 const KRAKEN_API_BASE = 'https://api.kraken.com/0/public';
@@ -180,7 +181,40 @@ export async function fetchRealCryptoData(
   timeframe: string,
   limit = 200
 ): Promise<OHLCVData> {
+  // Generate cache key for this request
+  const cacheKey = apiCache.generateKey('ohlcv', {
+    symbol,
+    timeframe,
+    limit
+  });
+
+  // Use cache with intelligent polling and deduplication
+  return await apiCache.fetchWithCache(
+    cacheKey,
+    async () => {
+      return await fetchRealCryptoDataInternal(symbol, timeframe, limit);
+    },
+    'ohlcv-data'
+  );
+}
+
+/**
+ * Internal function that does the actual API fetching
+ * This is separated to allow for proper caching
+ */
+async function fetchRealCryptoDataInternal(
+  symbol: string,
+  timeframe: string,
+  limit = 200
+): Promise<OHLCVData> {
   try {
+    // Check rate limit
+    if (!rateLimiter.canMakeRequest('kraken-ohlcv')) {
+      console.log('⏰ Rate limit reached, waiting...');
+      // Wait a bit before retrying
+      await new Promise(resolve => setTimeout(resolve, 1000));
+    }
+
     const krakenSymbol = SYMBOL_MAP[symbol];
     if (!krakenSymbol) {
       throw new Error(`Symbol ${symbol} not supported by Kraken API`);
@@ -299,11 +333,72 @@ export async function fetchRealCryptoData(
 }
 
 /**
+ * Start intelligent polling for real-time data
+ */
+export function startRealTimePolling(
+  symbol: string,
+  timeframe: string,
+  callback: (data: OHLCVData) => void,
+  limit: number = 200
+): void {
+  const pollKey = `realtime-${symbol}-${timeframe}`;
+  
+  // Get appropriate polling interval based on timeframe
+  const getPollInterval = (tf: string): number => {
+    switch (tf) {
+      case '1m': return 10000;   // 10 seconds
+      case '5m': return 15000;   // 15 seconds
+      case '15m': return 30000;  // 30 seconds
+      case '30m': return 60000;  // 1 minute
+      default: return 30000;     // 30 seconds default
+    }
+  };
+
+  smartPolling.startPolling(
+    pollKey,
+    getPollInterval(timeframe),
+    async () => {
+      try {
+        const data = await fetchRealCryptoData(symbol, timeframe, limit);
+        callback(data);
+      } catch (error) {
+        console.error(`❌ Real-time polling error for ${pollKey}:`, error);
+      }
+    }
+  );
+}
+
+/**
+ * Stop real-time polling
+ */
+export function stopRealTimePolling(symbol: string, timeframe: string): void {
+  const pollKey = `realtime-${symbol}-${timeframe}`;
+  smartPolling.stopPolling(pollKey);
+}
+
+/**
  * Fetch current price for a symbol from Kraken
  * @param symbol Trading pair (e.g., 'BTC/USDT')
  * @returns Current price from Kraken
  */
 export async function fetchCurrentPrice(symbol: string): Promise<number> {
+  // Generate cache key for this request
+  const cacheKey = apiCache.generateKey('price', { symbol });
+
+  // Use cache with 5-second TTL for real-time price data
+  return await apiCache.fetchWithCache(
+    cacheKey,
+    async () => {
+      return await fetchCurrentPriceInternal(symbol);
+    },
+    'price-data'
+  );
+}
+
+/**
+ * Internal function that does the actual price fetching
+ */
+async function fetchCurrentPriceInternal(symbol: string): Promise<number> {
   try {
     // Get the ticker data using the correct ticker symbol mapping
     const tickerPair = TICKER_SYMBOL_MAP[symbol];

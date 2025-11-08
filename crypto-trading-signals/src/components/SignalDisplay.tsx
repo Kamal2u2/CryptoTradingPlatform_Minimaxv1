@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { TrendingUp, TrendingDown, Minus } from 'lucide-react';
 import { formatPrice, formatPercent, getSignalColor, getSignalBgColor, type CombinedResults } from '../utils/tradingCalculations';
 
@@ -15,17 +15,24 @@ const SignalDisplay: React.FC<SignalDisplayProps> = ({
 }) => {
   const { currentSignal, currentPrice, priceChange, priceChangePercent } = results;
   
-  const getSignalIcon = (signal: number) => {
-    if (signal === 1) return <TrendingUp className="w-6 h-6" />;
-    if (signal === -1) return <TrendingDown className="w-6 h-6" />;
+  // Memoize derived values to prevent unnecessary calculations
+  const signalIcon = useMemo(() => {
+    if (currentSignal.signal === 1) return <TrendingUp className="w-6 h-6" />;
+    if (currentSignal.signal === -1) return <TrendingDown className="w-6 h-6" />;
     return <Minus className="w-6 h-6" />;
-  };
+  }, [currentSignal.signal]);
 
-  const getSignalBorder = (signal: number) => {
-    if (signal === 1) return 'border-green-400';
-    if (signal === -1) return 'border-red-400';
+  const signalBorder = useMemo(() => {
+    if (currentSignal.signal === 1) return 'border-green-400';
+    if (currentSignal.signal === -1) return 'border-red-400';
     return 'border-yellow-400';
-  };
+  }, [currentSignal.signal]);
+
+  const formattedData = useMemo(() => ({
+    formattedPrice: formatPrice(currentPrice),
+    formattedChange: formatPrice(Math.abs(priceChange)),
+    formattedPercent: formatPercent(priceChangePercent)
+  }), [currentPrice, priceChange, priceChangePercent]);
 
   return (
     <div className="bg-gray-800 rounded-lg border border-gray-700 overflow-hidden">
@@ -42,11 +49,11 @@ const SignalDisplay: React.FC<SignalDisplayProps> = ({
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           {/* Main Signal Display */}
           <div className="lg:col-span-2">
-            <div className={`bg-gray-700 rounded-lg border-2 ${getSignalBorder(currentSignal.signal)} p-6`}>
+            <div className={`bg-gray-700 rounded-lg border-2 ${signalBorder} p-6`}>
               <div className="flex items-center justify-between mb-4">
                 <div className="flex items-center space-x-3">
                   <div className={getSignalColor(currentSignal.signal)}>
-                    {getSignalIcon(currentSignal.signal)}
+                    {signalIcon}
                   </div>
                   <div>
                     <h3 className="text-2xl font-bold text-white">
@@ -107,13 +114,13 @@ const SignalDisplay: React.FC<SignalDisplayProps> = ({
             <div className="bg-gray-700 rounded-lg p-4">
               <div className="text-sm text-gray-400 mb-1">Current Price</div>
               <div className="text-2xl font-bold text-white mb-2">
-                {formatPrice(currentPrice)}
+                {formattedData.formattedPrice}
               </div>
               <div className={`text-sm flex items-center ${
                 priceChangePercent >= 0 ? 'text-green-400' : 'text-red-400'
               }`}>
-                {priceChangePercent >= 0 ? '+' : ''}{formatPrice(priceChange)} 
-                ({formatPercent(priceChangePercent)})
+                {priceChangePercent >= 0 ? '+' : ''}{formattedData.formattedChange}
+                ({formattedData.formattedPercent})
               </div>
             </div>
 
@@ -175,4 +182,4 @@ const SignalDisplay: React.FC<SignalDisplayProps> = ({
   );
 };
 
-export default SignalDisplay;
+export default React.memo(SignalDisplay);

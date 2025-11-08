@@ -28,49 +28,119 @@ export default defineConfig({
     minify: isProd ? 'terser' : false,
     sourcemap: !isProd,
     
-    // Chunking strategy for better caching
+    // Enable tree shaking
+    cssMinify: isProd,
+    
+    // Chunking strategy for better caching and performance
     rollupOptions: {
       output: {
         manualChunks: {
-          // Vendor chunks for better caching
-          'react-vendor': ['react', 'react-dom'],
-          'chart-vendor': ['chart.js', 'react-chartjs-2', 'chartjs-adapter-date-fns'],
+          // Core React chunks
+          'react-core': ['react', 'react-dom'],
+          
+          // Chart.js vendor chunk (large, separate caching)
+          'chart-vendor': [
+            'chart.js', 
+            'react-chartjs-2', 
+            'chartjs-adapter-date-fns',
+            'chartjs-plugin-zoom'
+          ],
+          
+          // UI components chunk
           'ui-vendor': [
             '@radix-ui/react-accordion',
-            '@radix-ui/react-dialog',
+            '@radix-ui/react-dialog', 
             '@radix-ui/react-select',
             '@radix-ui/react-tabs',
-            '@radix-ui/react-toast'
+            '@radix-ui/react-toast',
+            'lucide-react'
           ],
-          'utility-vendor': ['clsx', 'tailwind-merge', 'date-fns']
+          
+          // Utility libraries chunk
+          'utils-vendor': [
+            'clsx', 
+            'tailwind-merge', 
+            'date-fns'
+          ],
+          
+          // Trading-specific utilities
+          'trading-utils': [
+            './src/utils/tradingCalculations',
+            './src/utils/tradingEnhancements',
+            './src/utils/apiCache',
+            './src/utils/professionalSignalMonitoring'
+          ],
+          
+          // Components chunks (lazy loaded)
+          'components-dashboard': [
+            './src/components/ProfessionalSignalDashboard',
+            './src/components/EnhancedSignalDisplay',
+            './src/components/StrategyDashboard'
+          ],
+          'components-charts': [
+            './src/components/TradingChart',
+            './src/components/IndicatorDashboard'
+          ]
         },
-        // Optimize chunk file names
+        
+        // Optimize chunk file names for better caching
         chunkFileNames: (chunkInfo) => {
-          const facadeModuleId = chunkInfo.facadeModuleId ? chunkInfo.facadeModuleId.split('/').pop()?.replace('.tsx', '').replace('.ts', '') : 'chunk';
+          const facadeModuleId = chunkInfo.facadeModuleId ? 
+            chunkInfo.facadeModuleId.split('/').pop()?.replace('.tsx', '').replace('.ts', '') : 
+            chunkInfo.name || 'chunk';
           return `js/${facadeModuleId}-[hash].js`;
         },
+        
+        // Organize assets by type
         assetFileNames: (assetInfo) => {
           const name = assetInfo.name || 'asset';
-          if (/\.(png|jpe?g|gif|svg|webp)$/i.test(name)) {
+          if (/\.(png|jpe?g|gif|svg|webp|ico)$/i.test(name)) {
             return `images/[name]-[hash][extname]`;
           }
           if (/\.(css)$/i.test(name)) {
             return `css/[name]-[hash][extname]`;
           }
+          if (/\.(woff2?|ttf|eot)$/i.test(name)) {
+            return `fonts/[name]-[hash][extname]`;
+          }
           return `assets/[name]-[hash][extname]`;
         }
-      }
+      },
+      
+      // External dependencies to avoid bundling
+      external: isProd ? [] : []
     },
     
-    // Increase chunk size warning limit
-    chunkSizeWarningLimit: 1000,
+    // Increase chunk size warning limit for better performance monitoring
+    chunkSizeWarningLimit: 1500,
     
-    // Enable terser for production
+    // Aggressive minification for production
     terserOptions: isProd ? {
       compress: {
         drop_console: true,
         drop_debugger: true,
-        pure_funcs: ['console.log', 'console.info', 'console.debug']
+        pure_funcs: [
+          'console.log', 
+          'console.info', 
+          'console.debug',
+          'console.trace'
+        ],
+        // Remove dead code
+        dead_code: true,
+        // Remove unused variables
+        unused: true,
+        // Optimize expression evaluation
+        evaluate: true,
+        // Compress booleans
+        booleans_as_integers: true,
+        // Compress object keys
+        keep_fargs: false
+      },
+      mangle: {
+        safari10: true
+      },
+      format: {
+        comments: false
       }
     } : undefined
   },
@@ -85,23 +155,41 @@ export default defineConfig({
     }
   },
   
-  // Optimize dependencies
+  // Optimize dependencies with better pre-bundling
   optimizeDeps: {
     include: [
       'react',
       'react-dom',
+      'react/jsx-runtime',
       'chart.js',
-      'react-chartjs-2'
+      'react-chartjs-2',
+      'chartjs-adapter-date-fns',
+      'chartjs-plugin-zoom',
+      'lucide-react',
+      'clsx',
+      'tailwind-merge',
+      'date-fns'
     ],
     exclude: [
-      // Exclude heavy packages that should be dynamically imported
-    ]
+      // Exclude heavy packages for dynamic loading
+    ],
+    // Optimize build dependencies
+    esbuildOptions: {
+      target: 'es2020'
+    }
   },
   
   // Performance monitoring
   define: {
     __DEV__: !isProd,
-    __PROD__: isProd
+    __PROD__: isProd,
+    // Enable performance monitoring in development
+    __PERFORMANCE_MONITORING__: isProd
+  },
+  
+  // Build performance analysis
+  esbuild: {
+    logOverride: { 'this-is-undefined-in-esm': 'silent' }
   }
 })
 

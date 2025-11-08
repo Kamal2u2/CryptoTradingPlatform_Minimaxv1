@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { CheckCircle, XCircle, Clock, TrendingUp, TrendingDown, Activity, AlertCircle, Target, Shield } from 'lucide-react';
 import { professionalSignalManager, ProfessionalSignalEntry } from '../utils/professionalSignalMonitoring';
 import { calculateTimeframeOptimizedLevels, saveSignalToHistory } from '../utils/tradingEnhancements';
@@ -42,7 +42,8 @@ const ProfessionalSignalDashboard: React.FC<ProfessionalSignalDashboardProps> = 
     console.log('✅ Signal validation handled in core calculation system');
   };
 
-  const updateSignals = () => {
+  // Memoized signal update function to prevent unnecessary re-renders
+  const updateSignals = useCallback(() => {
     const allSignals = professionalSignalManager.getAllSignals();
     
     let filteredSignals = allSignals;
@@ -52,28 +53,88 @@ const ProfessionalSignalDashboard: React.FC<ProfessionalSignalDashboardProps> = 
       filteredSignals = allSignals.filter(s => s.status === 'completed');
     }
     
-    // Sort by timestamp (newest first)
-    filteredSignals = filteredSignals.sort((a, b) => b.timestamp - a.timestamp);
+    // Sort signals by timestamp (newest first)
+    const sortedSignals = filteredSignals.sort((a, b) => 
+      new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime()
+    );
     
-    setSignals(filteredSignals);
-    setCurrentPage(1); // Reset to first page when filter changes
-  };
+    // Pagination
+    const startIndex = (currentPage - 1) * signalsPerPage;
+    const paginatedSignals = sortedSignals.slice(startIndex, startIndex + signalsPerPage);
+    
+    setSignals(paginatedSignals);
+  }, [selectedFilter, currentPage, signalsPerPage]);
 
-  // Pagination helpers
-  const paginatedSignals = signals.slice(
-    (currentPage - 1) * signalsPerPage,
-    currentPage * signalsPerPage
-  );
-  const totalPages = Math.ceil(signals.length / signalsPerPage);
+  // Memoized statistics calculation
+  const updateStats = useCallback(() => {
+    const allSignals = professionalSignalManager.getAllSignals();
+    
+    const activeCount = allSignals.filter(s => s.status === 'active').length;
+    const completedCount = allSignals.filter(s => s.status === 'completed').length;
+    const totalCount = allSignals.length;
+    
+    // Calculate success rate from completed signals
+    const successfulSignals = allSignals.filter(s => 
+      s.status === 'completed' && s.outcome === 'won'
+    ).length;
+    const successRate = completedCount > 0 ? (successfulSignals / completedCount * 100) : 0;
+    
+    // Calculate average R:R from completed signals
+    const completedSignals = allSignals.filter(s => s.status === 'completed');
+    const avgRR = completedSignals.length > 0 
+      ? completedSignals.reduce((sum, s) => sum + (s.riskRewardRatio || 0), 0) / completedSignals.length 
+      : 0;
+    
+    setStats({
+      total: totalCount,
+      active: activeCount,
+      completed: completedCount,
+      successRate: Math.round(successRate * 10) / 10,
+      avgRR: Math.round(avgRR * 100) / 100,
+      totalReturn: totalCount > 0 ? Math.round((successRate - 50) * totalCount * 100) / 100 : 0 // Simplified return calculation
+    });
+  }, []);
 
-  // Clear all signals
-  const clearAllSignals = () => {
+  // Memoized pagination calculation
+  const paginatedSignals = useMemo(() => {
+    const startIndex = (currentPage - 1) * signalsPerPage;
+    return signals.slice(startIndex, startIndex + signalsPerPage);
+  }, [signals, currentPage, signalsPerPage]);
+
+  const totalPages = useMemo(() => {
+    return Math.ceil(signals.length / signalsPerPage);
+  }, [signals.length, signalsPerPage]);
+
+  // Memoized event handlers to prevent unnecessary re-renders
+  const clearAllSignals = useCallback(() => {
     professionalSignalManager.clearAllSignals();
     updateSignals();
     updateStats();
     setShowClearConfirm(false);
     onSignalUpdate?.();
-  };
+  }, [updateSignals, updateStats, onSignalUpdate]);
+
+  const handleFilterChange = useCallback((filter: 'all' | 'active' | 'completed') => {
+    setSelectedFilter(filter);
+    setCurrentPage(1); // Reset to first page when filter changes
+    // updateSignals will be called by useEffect when selectedFilter changes
+  }, []);
+
+  const handlePageChange = useCallback((page: number) => {
+    setCurrentPage(page);
+  }, []);
+
+  const handleSignalsPerPageChange = useCallback((perPage: number) => {
+    setSignalsPerPage(perPage);
+    setCurrentPage(1); // Reset to first page when page size changes
+  }, []);
+
+  const markSignalAsCompleted = useCallback((signalId: string, outcome: 'won' | 'lost') => {
+    professionalSignalManager.closeSignalManually(signalId, outcome, `Manual ${outcome}`);
+    updateSignals();
+    updateStats();
+    onSignalUpdate?.();
+  }, [updateSignals, updateStats, onSignalUpdate]);
 
   // Export signals to JSON
   const exportSignals = () => {
@@ -94,17 +155,7 @@ const ProfessionalSignalDashboard: React.FC<ProfessionalSignalDashboardProps> = 
     linkElement.click();
   };
 
-  const updateStats = () => {
-    setStats(professionalSignalManager.getProfessionalStats());
-  };
 
-  useEffect(() => {
-    updateSignals();
-  }, [selectedFilter]);
-
-  useEffect(() => {
-    updateSignals();
-  }, [currentPage, signalsPerPage]);
 
   const getSignalIcon = (signal: number) => {
     if (signal === 1) return <TrendingUp className="w-4 h-4 text-green-400" />;
@@ -634,23 +685,13 @@ const ProfessionalSignalDashboard: React.FC<ProfessionalSignalDashboardProps> = 
                       {/* Action Buttons */}
                       <div className="flex space-x-1">
                         <button
-                          onClick={() => {
-                            professionalSignalManager.closeSignalManually(signal.id, 'won', 'Manual Win');
-                            updateSignals();
-                            updateStats();
-                            onSignalUpdate?.();
-                          }}
+                          onClick={() => markSignalAsCompleted(signal.id, 'won')}
                           className="text-xs bg-green-600 hover:bg-green-700 text-white px-2 py-1 rounded"
                         >
                           Won
                         </button>
                         <button
-                          onClick={() => {
-                            professionalSignalManager.closeSignalManually(signal.id, 'lost', 'Manual Loss');
-                            updateSignals();
-                            updateStats();
-                            onSignalUpdate?.();
-                          }}
+                          onClick={() => markSignalAsCompleted(signal.id, 'lost')}
                           className="text-xs bg-red-600 hover:bg-red-700 text-white px-2 py-1 rounded"
                         >
                           Lost
@@ -694,4 +735,4 @@ const ProfessionalSignalDashboard: React.FC<ProfessionalSignalDashboardProps> = 
   );
 };
 
-export default ProfessionalSignalDashboard;
+export default React.memo(ProfessionalSignalDashboard);

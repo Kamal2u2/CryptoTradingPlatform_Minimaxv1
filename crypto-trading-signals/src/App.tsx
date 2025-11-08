@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import React, { useState, useEffect, useMemo, useCallback, Suspense } from 'react';
 import {
   calculateCombinedStrategy,
   getSignalColor,
@@ -29,7 +29,16 @@ import {
   type SignalHistoryEntry,
   type NotificationSettings
 } from './utils/tradingEnhancements';
-import ProfessionalSignalDashboard from './components/ProfessionalSignalDashboard';
+// Lazy load heavy components for better performance
+const ProfessionalSignalDashboard = React.lazy(() => import('./components/ProfessionalSignalDashboard'));
+const TradingChart = React.lazy(() => import('./components/TradingChart'));
+const SignalHistory = React.lazy(() => import('./components/SignalHistory'));
+const IndicatorValues = React.lazy(() => import('./components/IndicatorValues'));
+const EnhancedTradingControls = React.lazy(() => import('./components/EnhancedTradingControls'));
+const SignalDisplay = React.lazy(() => import('./components/SignalDisplay'));
+const IndicatorDashboard = React.lazy(() => import('./components/IndicatorDashboard'));
+const StrategyDashboard = React.lazy(() => import('./components/StrategyDashboard'));
+
 import {
   requestNotificationPermission,
   showBrowserNotification,
@@ -38,20 +47,13 @@ import {
   hotkeyManager
 } from './utils/notificationSystem';
 
-import TradingChart from './components/TradingChart';
-import SignalHistory from './components/SignalHistory';
-import IndicatorValues from './components/IndicatorValues';
-import EnhancedTradingControls from './components/EnhancedTradingControls';
-import SignalDisplay from './components/SignalDisplay';
-import IndicatorDashboard from './components/IndicatorDashboard';
-import StrategyDashboard from './components/StrategyDashboard';
-
 // New Phase 1 Components
 import EnhancedSignalDisplay from './components/EnhancedSignalDisplay';
 import SignalHistoryComponent from './components/SignalHistoryComponent';
 import NotificationSettingsComponent from './components/NotificationSettingsComponent';
 import QuickTradePanel from './components/QuickTradePanel';
 import SignalFrequencyMonitor from './components/SignalFrequencyMonitor';
+import LoadingFallback from './components/LoadingFallback';
 
 // Performance optimization: Pre-define symbol list with metadata
 const SUPPORTED_SYMBOLS = [
@@ -698,7 +700,9 @@ function App() {
               </div>
             </div>
             <div className="p-6">
-              <ProfessionalSignalDashboard onSignalUpdate={() => {}} />
+              <Suspense fallback={<LoadingFallback message="Loading Professional Dashboard..." />}>
+                <ProfessionalSignalDashboard onSignalUpdate={() => {}} />
+              </Suspense>
             </div>
           </div>
 
@@ -708,13 +712,15 @@ function App() {
               📈 Trading Chart ({selectedSymbol} - {currentTimeframe?.label})
             </h3>
             {tradingData && tradingResults && dataSource === 'kraken' ? (
-              <TradingChart
-                data={tradingData}
-                results={tradingResults}
-                isLoading={isLoading}
-                symbol={selectedSymbol}
-                timeframe={selectedTimeframe}
-              />
+              <Suspense fallback={<LoadingFallback message="Loading Trading Chart..." />}>
+                <TradingChart
+                  data={tradingData}
+                  results={tradingResults}
+                  isLoading={isLoading}
+                  symbol={selectedSymbol}
+                  timeframe={selectedTimeframe}
+                />
+              </Suspense>
             ) : (
               <div className="h-96 flex items-center justify-center bg-gray-900 rounded">
                 <div className="text-center">
@@ -761,11 +767,13 @@ function App() {
               📋 Signal History & Performance Analytics
             </h3>
             {tradingData && tradingResults && dataSource === 'kraken' ? (
-              <SignalHistoryComponent
-                symbol={selectedSymbol}
-                timeframe={selectedTimeframe}
-                onSignalUpdate={() => {/* Refresh signal history if needed */}}
-              />
+              <Suspense fallback={<LoadingFallback message="Loading Signal History..." />}>
+                <SignalHistoryComponent
+                  symbol={selectedSymbol}
+                  timeframe={selectedTimeframe}
+                  onSignalUpdate={() => {/* Refresh signal history if needed */}}
+                />
+              </Suspense>
             ) : (
               <div className="h-48 flex items-center justify-center bg-gray-900 rounded">
                 <div className="text-center">
