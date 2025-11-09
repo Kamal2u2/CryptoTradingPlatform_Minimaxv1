@@ -1,6 +1,4 @@
-# PoneCode 6 - Simplified Crypto Trading Signals (Pine Script)
-
-#@version=5
+//@version=5
 indicator("PoneCode 6 - Crypto Signals", shorttitle="P6", overlay=true)
 
 // ============================================
