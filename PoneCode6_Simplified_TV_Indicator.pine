@@ -1,0 +1,354 @@
+# PoneCode 6 - Simplified Crypto Trading Signals (Pine Script)
+
+#@version=5
+indicator("PoneCode 6 - Crypto Signals", shorttitle="P6", overlay=true)
+
+// ============================================
+// SIMPLIFIED SETTINGS
+// ============================================
+use_comprehensive = input.bool(true, "Use Comprehensive Mode (vs Simple)", group="Mode")
+show_signals = input.bool(true, "Show Signals", group="Display")
+show_info_table = input.bool(true, "Show Info Table", group="Display")
+
+// Signal Settings
+signal_threshold = input.float(0.5, "Signal Threshold", minval=0.1, maxval=1.0, step=0.1, group="Signals")
+confidence_min = input.float(55.0, "Minimum Confidence", minval=30.0, maxval=90.0, step=5.0, group="Signals")
+
+// ============================================
+// CORE INDICATORS CALCULATION
+// ============================================
+
+// RSI with timeframe optimization
+rsi_length = input.int(14, "RSI Length", group="RSI")
+rsi = ta.rsi(close, rsi_length)
+
+// MACD calculation
+[macd_line, signal_line, histogram] = ta.macd(close, 12, 26, 9)
+
+// Moving averages for trend analysis
+sma20 = ta.sma(close, 20)
+sma50 = ta.sma(close, 50)
+ema12 = ta.ema(close, 12)
+ema26 = ta.ema(close, 26)
+
+// Volume analysis
+volume_avg = ta.sma(volume, 20)
+volume_surge = volume > volume_avg * 1.2
+
+// Bollinger Bands
+[bb_upper, bb_middle, bb_lower] = ta.bb(close, 20, 2)
+bb_position = (close - bb_middle) / (bb_upper - bb_middle)
+
+// Stochastic
+stoch_k = ta.stoch(close, high, low, 14)
+stoch_d = ta.sma(stoch_k, 3)
+
+// ============================================
+// STRATEGY CONSENSUS (Simplified 24-Strategy Version)
+// ============================================
+
+// Trend Strategies (10)
+trend_signals = array.new<float>()
+
+// MACD trend
+macd_trend = macd_line > signal_line ? 1.0 : -1.0
+array.push(trend_signals, macd_trend)
+
+// MA alignment
+ma_alignment = close > sma20 and sma20 > sma50 ? 1.0 : close < sma20 and sma20 < sma50 ? -1.0 : 0.0
+array.push(trend_signals, ma_alignment)
+
+// Price vs MA20
+price_ma20 = close > sma20 ? 1.0 : -1.0
+array.push(trend_signals, price_ma20)
+
+// EMA crossover
+ema_crossover = ema12 > ema26 ? 1.0 : -1.0
+array.push(trend_signals, ema_crossover)
+
+// Parabolic SAR
+psar = ta.psar(0.02, 0.2, 0.2)
+psar_signal = close > psar ? 1.0 : -1.0
+array.push(trend_signals, psar_signal)
+
+// ADX strength
+adx = ta.adx(14)
+adx_trend = adx > 25 and sma20 > sma50 ? 1.0 : adx > 25 and sma20 < sma50 ? -1.0 : 0.0
+array.push(trend_signals, adx_trend)
+
+// Aroon
+aroon_up = ta.aroonup(14)
+aroon_dn = ta.aroondn(14)
+aroon_signal = aroon_up > aroon_dn ? 1.0 : -1.0
+array.push(trend_signals, aroon_signal)
+
+// KDJ
+kdj_signal = stoch_k > 50.0 ? 1.0 : -1.0
+array.push(trend_signals, kdj_signal)
+
+// Vortex
+vtx_pos = ta.vtxpos(14)
+vtx_neg = ta.vtxneg(14)
+vortex_signal = vtx_pos > vtx_neg ? 1.0 : -1.0
+array.push(trend_signals, vortex_signal)
+
+// Balance of Power
+bop = ta.bop()
+bop_signal = bop > 0 ? 1.0 : bop < 0 ? -1.0 : 0.0
+array.push(trend_signals, bop_signal)
+
+// Momentum Strategies (5)
+momentum_signals = array.new<float>()
+
+// RSI momentum
+rsi_momentum = rsi > 50.0 ? 1.0 : -1.0
+array.push(momentum_signals, rsi_momentum)
+
+// RSI2
+rsi2 = ta.rsi(close, 2)
+rsi2_signal = rsi2 > 50.0 ? 1.0 : -1.0
+array.push(momentum_signals, rsi2_signal)
+
+// Stochastic momentum
+stoch_signal = stoch_k > stoch_d ? 1.0 : -1.0
+array.push(momentum_signals, stoch_signal)
+
+// Williams %R
+willr = ta.willr(14)
+willr_signal = willr > -50.0 ? 1.0 : -1.0
+array.push(momentum_signals, willr_signal)
+
+// Awesome Oscillator
+ao = ta.ao()
+ao_signal = ao > 0 ? 1.0 : -1.0
+array.push(momentum_signals, ao_signal)
+
+// Volatility Strategies (3)
+volatility_signals = array.new<float>()
+
+// Bollinger Bands position
+bb_signal = bb_position > 0.5 ? -1.0 : bb_position < -0.5 ? 1.0 : 0.0
+array.push(volatility_signals, bb_signal)
+
+// BB squeeze
+bb_width = ta.bbwidth(20, 2)
+bb_squeeze_signal = bb_width < 0.1 ? 0.0 : 0.0  // Neutral for squeeze
+array.push(volatility_signals, bb_squeeze_signal)
+
+// Acceleration Bands
+ab_upper = ta.accbands(20, 1, 0.1)
+ab_signal = close < ab_upper ? 1.0 : -1.0
+array.push(volatility_signals, ab_signal)
+
+// Volume Strategies (6)
+volume_strategy_signals = array.new<float>()
+
+// MFI
+mfi = ta.mfi(hlc3, 14)
+mfi_signal = mfi > 50.0 ? 1.0 : -1.0
+array.push(volume_strategy_signals, mfi_signal)
+
+// CMF
+cmf = ta.cmf(20)
+cmf_signal = cmf > 0 ? 1.0 : -1.0
+array.push(volume_strategy_signals, cmf_signal)
+
+// VWAP
+vwap = ta.vwap(hlc3)
+vwap_signal = close > vwap ? 1.0 : -1.0
+array.push(volume_strategy_signals, vwap_signal)
+
+// OBV slope
+obv_val = ta.obv()
+obv_slope = obv_val - obv_val[1]
+obv_signal = obv_slope > 0 ? 1.0 : -1.0
+array.push(volume_strategy_signals, obv_signal)
+
+// Ease of Movement
+emv = ta.emv(hlc3, volume)
+emv_signal = emv > 0 ? 1.0 : -1.0
+array.push(volume_strategy_signals, emv_signal)
+
+// Force Index
+force_index = ta.f.force(13)
+force_signal = force_index > 0 ? 1.0 : -1.0
+array.push(volume_strategy_signals, force_signal)
+
+// ============================================
+// STRATEGY CONSENSUS CALCULATION
+// ============================================
+
+// Combine all strategy signals
+all_strategies = array.new<float>()
+for i = 0 to array.size(trend_signals) - 1
+    array.push(all_strategies, array.get(trend_signals, i))
+for i = 0 to array.size(momentum_signals) - 1
+    array.push(all_strategies, array.get(momentum_signals, i))
+for i = 0 to array.size(volatility_signals) - 1
+    array.push(all_strategies, array.get(volatility_signals, i))
+for i = 0 to array.size(volume_strategy_signals) - 1
+    array.push(all_strategies, array.get(volume_strategy_signals, i))
+
+// Calculate consensus
+strategy_consensus = 0.0
+if array.size(all_strategies) > 0
+    for i = 0 to array.size(all_strategies) - 1
+        strategy_consensus += array.get(all_strategies, i)
+    strategy_consensus := strategy_consensus / array.size(all_strategies)
+
+// Traditional signals
+rsi_signal = rsi < 30 ? 1.0 : rsi > 70 ? -1.0 : 0.0
+macd_signal = macd_line > signal_line ? 1.0 : -1.0
+traditional_signal = (rsi_signal + macd_signal) / 2.0
+
+// Combined signal (60% strategy, 40% traditional)
+combined_signal = (strategy_consensus * 0.6) + (traditional_signal * 0.4)
+
+// ============================================
+// CONFIDENCE CALCULATION
+// ============================================
+
+// Base confidence
+base_confidence = 50.0
+
+// Signal strength bonus
+signal_strength = math.abs(combined_signal)
+if signal_strength >= 0.8
+    base_confidence += 25.0
+else if signal_strength >= 0.6
+    base_confidence += 15.0
+else if signal_strength >= 0.4
+    base_confidence += 10.0
+else if signal_strength >= 0.2
+    base_confidence += 5.0
+else
+    base_confidence -= 15.0
+
+// Volume confirmation bonus
+if volume_surge
+    base_confidence += 10.0
+else
+    base_confidence -= 5.0
+
+// Momentum strength bonus
+momentum_strength = math.abs(macd_line - signal_line)
+base_confidence += math.min(10.0, momentum_strength * 1000.0)
+
+// RSI extreme conditions
+if combined_signal > 0.0 and (rsi < 30.0 or macd_line > signal_line)
+    base_confidence += 8.0
+else if combined_signal < 0.0 and (rsi > 70.0 or macd_line < signal_line)
+    base_confidence += 8.0
+
+// Strategy agreement bonus
+strategy_agreement = math.abs(strategy_consensus)
+base_confidence += strategy_agreement * 10.0
+
+// Market condition detection (simplified)
+price_change_pct = (close - close[10]) / close[10] * 100
+volatility = (high - low) / close * 100
+
+if volatility > 3.0  // High volatility
+    base_confidence *= 0.8
+else if math.abs(price_change_pct) > 2.0  // Trending
+    base_confidence *= 1.1
+else  // Ranging
+    base_confidence *= 0.9
+
+// Ensure confidence bounds
+confidence = math.max(25.0, math.min(95.0, base_confidence))
+
+// ============================================
+// FINAL SIGNAL GENERATION
+// ============================================
+
+// Apply threshold filter
+final_signal = 0.0
+if math.abs(combined_signal) >= signal_threshold and confidence >= confidence_min
+    final_signal := combined_signal > 0.0 ? 1.0 : -1.0
+else if math.abs(combined_signal) >= signal_threshold * 0.5 and confidence >= confidence_min * 0.8
+    final_signal := combined_signal > 0.0 ? 0.5 : -0.5
+
+// Signal text
+signal_text = final_signal >= 0.5 ? "BUY" : final_signal <= -0.5 ? "SELL" : final_signal > 0.1 ? "BUY*" : final_signal < -0.1 ? "SELL*" : "HOLD"
+
+// ============================================
+// PLOTTING
+// ============================================
+
+// Signal labels
+if show_signals and final_signal != final_signal[1] and final_signal != 0.0
+    if final_signal > 0
+        label.new(bar_index, low, "BUY\n" + str.tostring(confidence, "#") + "%", 
+                 color=color.new(color.green, 0), textcolor=color.white, 
+                 style=label.style_label_up, size=size.normal)
+    else
+        label.new(bar_index, high, "SELL\n" + str.tostring(confidence, "#") + "%", 
+                 color=color.new(color.red, 0), textcolor=color.white, 
+                 style=label.style_label_down, size=size.normal)
+
+// Background color
+bgcolor_color = final_signal > 0.5 ? color.new(color.green, 95) : 
+               final_signal < -0.5 ? color.new(color.red, 95) : 
+               final_signal > 0.1 ? color.new(color.green, 98) : 
+               final_signal < -0.1 ? color.new(color.red, 98) : 
+               color.new(color.gray, 98)
+bgcolor(bgcolor_color)
+
+// ============================================
+// INFORMATION TABLE
+// ============================================
+
+if show_info_table and barstate.islast
+    var table info_table = table.new(position.top_right, 2, 8, bgcolor=color.white, border_width=1)
+    
+    table.cell(info_table, 0, 0, "PoneCode 6", text_color=color.black, text_size=size.normal, bgcolor=color.yellow)
+    table.cell(info_table, 1, 0, "24 Strategies", text_color=color.black, text_size=size.normal, bgcolor=color.yellow)
+    
+    table.cell(info_table, 0, 1, "Signal:", text_color=color.black, text_size=size.small)
+    table.cell(info_table, 1, 1, signal_text, 
+              text_color=final_signal > 0 ? color.green : final_signal < 0 ? color.red : color.gray, 
+              text_size=size.small)
+    
+    table.cell(info_table, 0, 2, "Confidence:", text_color=color.black, text_size=size.small)
+    table.cell(info_table, 1, 2, str.tostring(confidence, "#") + "%", 
+              text_color=confidence > 70 ? color.green : confidence > 50 ? color.yellow : color.red, 
+              text_size=size.small)
+    
+    table.cell(info_table, 0, 3, "RSI:", text_color=color.black, text_size=size.small)
+    table.cell(info_table, 1, 3, str.tostring(rsi, "#.#"), 
+              text_color=rsi > 70 ? color.red : rsi < 30 ? color.green : color.gray, 
+              text_size=size.small)
+    
+    table.cell(info_table, 0, 4, "MACD:", text_color=color.black, text_size=size.small)
+    table.cell(info_table, 1, 4, str.tostring(macd_line, "#.####"), 
+              text_color=macd_line > signal_line ? color.green : color.red, 
+              text_size=size.small)
+    
+    table.cell(info_table, 0, 5, "Volume:", text_color=color.black, text_size=size.small)
+    table.cell(info_table, 1, 5, volume_surge ? "✓ High" : "✗ Low", 
+              text_color=volume_surge ? color.green : color.red, 
+              text_size=size.small)
+    
+    table.cell(info_table, 0, 6, "Trend:", text_color=color.black, text_size=size.small)
+    table.cell(info_table, 1, 6, close > sma20 ? "↗ Up" : "↘ Down", 
+              text_color=close > sma20 ? color.green : color.red, 
+              text_size=size.small)
+    
+    table.cell(info_table, 0, 7, "Strategies:", text_color=color.black, text_size=size.small)
+    table.cell(info_table, 1, 7, str.tostring(array.size(all_strategies)) + " Active", 
+              text_color=color.blue, text_size=size.small)
+
+// ============================================
+// ALERTS
+// ============================================
+
+alertcondition(final_signal > 0.5 and final_signal[1] <= 0.5, title="Buy Signal", message="🚨 PoneCode 6 BUY Signal! Confidence: {{plot('confidence')}}%")
+alertcondition(final_signal < -0.5 and final_signal[1] >= -0.5, title="Sell Signal", message="🚨 PoneCode 6 SELL Signal! Confidence: {{plot('confidence')}}%")
+
+// ============================================
+// PLOTS FOR BACKTESTING
+// ============================================
+
+plot(final_signal, title="Final Signal", color=final_signal > 0 ? color.green : final_signal < 0 ? color.red : color.gray, linewidth=3)
+plot(confidence, title="Confidence", color=color.yellow, linewidth=2, display=display.none)

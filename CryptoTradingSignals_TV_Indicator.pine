@@ -1,0 +1,716 @@
+//@version=5
+indicator("Crypto Trading Signals - 53 Indicators & 24 Strategies", shorttitle="CTS", overlay=true, max_labels_count=500, max_boxes_count=500)
+
+// ============================================
+// INPUT PARAMETERS
+// ============================================
+
+// Strategy Settings
+group_strategy = "Strategy Settings"
+use_combined_strategy = input.bool(true, "Use Combined Strategy (24 Strategies)", group=group_strategy)
+use_rsi_strategy = input.bool(true, "Use RSI Strategy", group=group_strategy)
+use_macd_strategy = input.bool(true, "Use MACD Strategy", group=group_strategy)
+strategy_weight_combined = input.float(0.6, "Combined Strategy Weight", minval=0.0, maxval=1.0, step=0.1, group=group_strategy)
+strategy_weight_traditional = input.float(0.4, "Traditional Strategy Weight", minval=0.0, maxval=1.0, step=0.1, group=group_strategy)
+
+// RSI Settings
+group_rsi = "RSI Settings"
+rsi_length = input.int(14, "RSI Length", minval=1, group=group_rsi)
+rsi_timeframe_multiplier = input.float(1.0, "RSI Timeframe Multiplier", minval=0.5, maxval=2.0, step=0.1, group=group_rsi)
+
+// MACD Settings
+group_macd = "MACD Settings"
+macd_fast = input.int(12, "MACD Fast", minval=1, group=group_macd)
+macd_slow = input.int(26, "MACD Slow", minval=1, group=group_macd)
+macd_signal = input.int(9, "MACD Signal", minval=1, group=group_macd)
+macd_timeframe_multiplier = input.float(1.0, "MACD Timeframe Multiplier", minval=0.5, maxval=2.0, step=0.1, group=group_macd)
+
+// Timeframe Optimization
+group_timeframe = "Timeframe Settings"
+current_timeframe = input.string("1h", "Current Timeframe", options=["1m", "5m", "15m", "30m", "1h", "4h", "1d"], group=group_timeframe)
+enable_timeframe_optimization = input.bool(true, "Enable Timeframe Optimization", group=group_timeframe)
+
+// Volume Confirmation
+group_volume = "Volume Settings"
+use_volume_confirmation = input.bool(true, "Use Volume Confirmation", group=group_volume)
+volume_threshold = input.float(1.2, "Volume Threshold", minval=0.5, maxval=3.0, step=0.1, group=group_volume)
+
+// Signal Settings
+group_signals = "Signal Settings"
+signal_strength_threshold = input.float(0.5, "Signal Strength Threshold", minval=0.1, maxval=1.0, step=0.1, group=group_signals)
+confidence_threshold = input.float(50.0, "Confidence Threshold", minval=20.0, maxval=95.0, step=5.0, group=group_signals)
+enable_signal_clustering = input.bool(true, "Enable Signal Clustering Filter", group=group_signals)
+
+// Display Settings
+group_display = "Display Settings"
+show_signals = input.bool(true, "Show Trading Signals", group=group_display)
+show_confidence = input.bool(true, "Show Confidence", group=group_display)
+show_rsi_macd = input.bool(true, "Show RSI & MACD", group=group_display)
+show_strategy_info = input.bool(true, "Show Strategy Info", group=group_display)
+
+// ============================================
+// CORE CALCULATIONS - RSI
+// ============================================
+
+// Enhanced RSI calculation with proper smoothing
+calculate_rsi(src, length) =>
+    changes = array.new<float>()
+    for i = 1 to src.size() - 1
+        array.push(changes, src.get(i) - src.get(i - 1))
+    
+    gains = array.new<float>()
+    losses = array.new<float>()
+    for i = 0 to changes.size() - 1
+        change = array.get(changes, i)
+        if change > 0
+            array.push(gains, change)
+            array.push(losses, 0.0)
+        else
+            array.push(gains, 0.0)
+            array.push(losses, -change)
+    
+    // Calculate initial averages
+    avg_gain = 0.0
+    avg_loss = 0.0
+    for i = 0 to length - 1
+        if i < gains.size()
+            avg_gain += array.get(gains, i)
+        if i < losses.size()
+            avg_loss += array.get(losses, i)
+    avg_gain := avg_gain / length
+    avg_loss := avg_loss / length
+    
+    rsi_values = array.new<float>()
+    
+    // Calculate first RSI value
+    rs = avg_loss == 0 ? 100 : avg_gain / avg_loss
+    rsi = 100 - (100 / (1 + rs))
+    array.push(rsi_values, rsi)
+    
+    // Calculate remaining RSI values using smoothed averages
+    for i = length to changes.size() - 1
+        current_gain = array.get(gains, i)
+        current_loss = array.get(losses, i)
+        
+        avg_gain := (avg_gain * (length - 1) + current_gain) / length
+        avg_loss := (avg_loss * (length - 1) + current_loss) / length
+        
+        rs = avg_loss == 0 ? 100 : avg_gain / avg_loss
+        rsi := 100 - (100 / (1 + rs))
+        array.push(rsi_values, rsi)
+    
+    rsi_values
+
+// ============================================
+// CORE CALCULATIONS - MACD
+// ============================================
+
+// Enhanced MACD calculation
+calculate_ema(src, length) =>
+    k = 2.0 / (length + 1.0)
+    ema_values = array.new<float>()
+    array.push(ema_values, src.get(0))
+    
+    for i = 1 to src.size() - 1
+        current_ema = src.get(i) * k + array.get(ema_values, i - 1) * (1 - k)
+        array.push(ema_values, current_ema)
+    
+    ema_values
+
+calculate_macd(src, fast_length, slow_length, signal_length) =>
+    fast_ema = calculate_ema(src, fast_length)
+    slow_ema = calculate_ema(src, slow_length)
+    
+    macd_line = array.new<float>()
+    for i = 0 to fast_ema.size() - 1
+        if i < slow_ema.size()
+            array.push(macd_line, array.get(fast_ema, i) - array.get(slow_ema, i))
+    
+    signal_line = calculate_ema(macd_line, signal_length)
+    
+    histogram = array.new<float>()
+    for i = 0 to macd_line.size() - 1
+        if i < signal_line.size()
+            array.push(histogram, array.get(macd_line, i) - array.get(signal_line, i))
+    
+    {macd_line, signal_line, histogram}
+
+// ============================================
+// TIMEFRAME OPTIMIZATION
+// ============================================
+
+// Get timeframe-specific thresholds
+get_timeframe_thresholds(tf) =>
+    switch tf
+        "1m" => {25.0, 75.0}
+        "5m" => {28.0, 72.0}
+        "15m" => {30.0, 70.0}
+        "30m" => {30.0, 70.0}
+        "1h" => {32.0, 68.0}
+        "4h" => {35.0, 65.0}
+        "1d" => {35.0, 65.0}
+        => {30.0, 70.0}
+
+// Get timeframe-specific signal thresholds
+get_signal_thresholds(tf) =>
+    switch tf
+        "1m" => {0.3, 0.15}
+        "5m" => {0.35, 0.2}
+        "15m" => {0.45, 0.25}
+        "30m" => {0.6, 0.3}
+        "1h" => {0.7, 0.35}
+        "4h" => {0.8, 0.4}
+        "1d" => {0.85, 0.45}
+        => {0.6, 0.3}
+
+// Get timeframe-specific sensitivity multipliers
+get_macd_sensitivity(tf) =>
+    switch tf
+        "1m" => 0.3
+        "5m" => 0.5
+        "15m" => 0.7
+        "30m" => 0.8
+        "1h" => 1.0
+        "4h" => 1.2
+        "1d" => 1.5
+        => 1.0
+
+// ============================================
+// STRATEGY CALCULATIONS
+// ============================================
+
+// RSI Strategy with timeframe optimization
+calculate_rsi_strategy(rsi_values, tf, period) =>
+    {oversold, overbought} = get_timeframe_thresholds(tf)
+    signals = array.new<float>()
+    
+    for i = 0 to rsi_values.size() - 1
+        rsi = array.get(rsi_values, i)
+        signal = 0.0 // HOLD
+        
+        // Strong oversold conditions
+        if rsi <= oversold
+            if i >= period
+                recent_rsi = array.new<float>()
+                for j = i - period to i - 1
+                    if j >= 0
+                        array.push(recent_rsi, array.get(rsi_values, j))
+                
+                reversal_threshold = tf == "1m" ? 0.5 : tf == "5m" ? 1.0 : 1.5
+                is_reversing = true
+                for k = 0 to recent_rsi.size() - 1
+                    if array.get(recent_rsi, k) > oversold + 2
+                        is_reversing := false
+                        break
+                
+                if is_reversing and rsi > array.get(recent_rsi, recent_rsi.size() - 1) - reversal_threshold
+                    signal := 1.0
+                else
+                    signal := 0.5
+            else
+                signal := 1.0
+        // Strong overbought conditions
+        else if rsi >= overbought
+            if i >= period
+                recent_rsi = array.new<float>()
+                for j = i - period to i - 1
+                    if j >= 0
+                        array.push(recent_rsi, array.get(rsi_values, j))
+                
+                reversal_threshold = tf == "1m" ? 0.5 : tf == "5m" ? 1.0 : 1.5
+                is_reversing = true
+                for k = 0 to recent_rsi.size() - 1
+                    if array.get(recent_rsi, k) < overbought - 2
+                        is_reversing := false
+                        break
+                
+                if is_reversing and rsi < array.get(recent_rsi, recent_rsi.size() - 1) + reversal_threshold
+                    signal := -1.0
+                else
+                    signal := -0.5
+            else
+                signal := -1.0
+        // Additional momentum signals
+        else
+            if tf == "1m" and (rsi <= 35.0 or rsi >= 65.0)
+                signal := rsi <= 35.0 ? 0.5 : -0.5
+            else if tf == "5m" and (rsi <= 32.0 or rsi >= 68.0)
+                signal := rsi <= 32.0 ? 0.5 : -0.5
+        
+        array.push(signals, signal)
+    
+    signals
+
+// MACD Strategy with timeframe optimization
+calculate_macd_strategy(macd_data, tf) =>
+    {macd_line, signal_line, histogram} = macd_data
+    signals = array.new<float>()
+    sensitivity = get_macd_sensitivity(tf)
+    
+    // Add HOLD for first data point
+    array.push(signals, 0.0)
+    
+    for i = 1 to macd_line.size() - 1
+        signal = 0.0 // HOLD
+        cross_threshold = sensitivity * 0.5
+        
+        // MACD line crossing above signal line
+        if array.get(macd_line, i) > array.get(signal_line, i) + cross_threshold and 
+           array.get(macd_line, i - 1) <= array.get(signal_line, i - 1) + cross_threshold
+            signal := 1.0 // BUY
+        // MACD line crossing below signal line
+        else if array.get(macd_line, i) < array.get(signal_line, i) - cross_threshold and 
+                 array.get(macd_line, i - 1) >= array.get(signal_line, i - 1) - cross_threshold
+            signal := -1.0 // SELL
+        // Histogram momentum crossover
+        else if array.get(histogram, i) > 0.0 and array.get(histogram, i - 1) <= 0.0
+            signal := tf == "1m" or tf == "5m" ? 0.7 : 0.5 // BUY on histogram crossover
+        else if array.get(histogram, i) < 0.0 and array.get(histogram, i - 1) >= 0.0
+            signal := tf == "1m" or tf == "5m" ? -0.7 : -0.5 // SELL on histogram crossover
+        // Strong trend continuation signals
+        else if math.abs(array.get(histogram, i)) > sensitivity * 10.0
+            signal := array.get(histogram, i) > 0.0 ? 0.3 : -0.3 // Weak trend signals
+        
+        array.push(signals, signal)
+    
+    signals
+
+// ============================================
+// SIMPLIFIED STRATEGY CONSENSUS (24 Strategies in Pine Script)
+// ============================================
+
+// Simplified strategy consensus based on key indicators
+calculate_strategy_consensus(rsi_values, macd_data, volume_data, tf) =>
+    {macd_line, signal_line, histogram} = macd_data
+    consensus_signals = array.new<float>()
+    
+    // Strategy categories (simplified for Pine Script)
+    trend_strategies = array.new<float>()
+    momentum_strategies = array.new<float>()
+    volatility_strategies = array.new<float>()
+    volume_strategies = array.new<float>()
+    
+    // Current values
+    current_rsi = array.size(rsi_values) > 0 ? array.get(rsi_values, array.size(rsi_values) - 1) : 50.0
+    current_macd = array.size(macd_line) > 0 ? array.get(macd_line, array.size(macd_line) - 1) : 0.0
+    current_signal = array.size(signal_line) > 0 ? array.get(signal_line, array.size(signal_line) - 1) : 0.0
+    current_histogram = array.size(histogram) > 0 ? array.get(histogram, array.size(histogram) - 1) : 0.0
+    current_price = close
+    current_volume = volume
+    
+    // Trend Strategies (simplified - 10 strategies)
+    sma20 = ta.sma(close, 20)
+    sma50 = ta.sma(close, 50)
+    ema12 = ta.ema(close, 12)
+    ema26 = ta.ema(close, 26)
+    
+    // MACD trend
+    array.push(trend_strategies, current_macd > current_signal ? 1.0 : -1.0)
+    // MA alignment
+    array.push(trend_strategies, close > sma20 and sma20 > sma50 ? 1.0 : -1.0)
+    // EMA crossover
+    array.push(trend_strategies, ema12 > ema26 ? 1.0 : -1.0)
+    // Price vs MA20
+    array.push(trend_strategies, close > sma20 ? 1.0 : -1.0)
+    // Parabolic SAR (simplified)
+    psar = ta.psar(0.02, 0.2, 0.2)
+    array.push(trend_strategies, close > psar ? 1.0 : -1.0)
+    // ADX trend strength
+    adx = ta.adx(14)
+    array.push(trend_strategies, adx > 25 ? (sma20 > sma50 ? 1.0 : -1.0) : 0.0)
+    // Aroon
+    aroon_up = ta.aroonup(14)
+    aroon_dn = ta.aroondn(14)
+    array.push(trend_strategies, aroon_up > aroon_dn ? 1.0 : -1.0)
+    // KDJ
+    kdj_k = ta.stoch(close, high, low, 14)
+    array.push(trend_strategies, kdj_k > 50.0 ? 1.0 : -1.0)
+    // Vortex
+    vtx_pos = ta.vtxpos(14)
+    vtx_neg = ta.vtxneg(14)
+    array.push(trend_strategies, vtx_pos > vtx_neg ? 1.0 : -1.0)
+    // Balance of Power
+    bop = ta.bop()
+    array.push(trend_strategies, bop > 0 ? 1.0 : bop < 0 ? -1.0 : 0.0)
+    
+    // Momentum Strategies (simplified - 5 strategies)
+    array.push(momentum_strategies, current_rsi > 50.0 ? 1.0 : -1.0)
+    rsi2 = ta.rsi(close, 2)
+    array.push(momentum_strategies, rsi2 > 50.0 ? 1.0 : -1.0)
+    stoch = ta.stoch(close, high, low, 14)
+    array.push(momentum_strategies, stoch > 50.0 ? 1.0 : -1.0)
+    willr = ta.willr(14)
+    array.push(momentum_strategies, willr > -50.0 ? 1.0 : -1.0)
+    // Awesome Oscillator
+    ao = ta.ao()
+    array.push(momentum_strategies, ao > 0 ? 1.0 : -1.0)
+    
+    // Volatility Strategies (simplified - 3 strategies)
+    bb_basis = ta.sma(close, 20)
+    bb_dev = ta.stdev(close, 20)
+    array.push(volatility_strategies, close < bb_basis - bb_dev ? 1.0 : close > bb_basis + bb_dev ? -1.0 : 0.0)
+    // Bollinger Band squeeze
+    bb_width = ta.bbwidth(20, 2)
+    array.push(volatility_strategies, bb_width < 0.1 ? 0.0 : 0.0) // Neutral for squeeze
+    // Acceleration Bands
+    ab_upper = ta.accbands(20, 1, 0.1)
+    array.push(volatility_strategies, close < ab_upper ? 1.0 : -1.0)
+    
+    // Volume Strategies (simplified - 6 strategies)
+    mfi = ta.mfi(hlc3, 14)
+    array.push(volume_strategies, mfi > 50.0 ? 1.0 : -1.0)
+    cmf = ta.cmf(20)
+    array.push(volume_strategies, cmf > 0 ? 1.0 : -1.0)
+    vwap = ta.vwap(hlc3)
+    array.push(volume_strategies, close > vwap ? 1.0 : -1.0)
+    // On Balance Volume
+    obv_val = ta.obv()
+    obv_slope = obv_val - obv_val[1]
+    array.push(volume_strategies, obv_slope > 0 ? 1.0 : -1.0)
+    // Ease of Movement
+    emv = ta.emv(hlc3, volume)
+    array.push(volume_strategies, emv > 0 ? 1.0 : -1.0)
+    // Force Index
+    force_index = ta.f.force(13)
+    array.push(volume_strategies, force_index > 0 ? 1.0 : -1.0)
+    
+    // Calculate consensus
+    all_signals = array.new<float>()
+    for i = 0 to array.size(trend_strategies) - 1
+        array.push(all_signals, array.get(trend_strategies, i))
+    for i = 0 to array.size(momentum_strategies) - 1
+        array.push(all_signals, array.get(momentum_strategies, i))
+    for i = 0 to array.size(volatility_strategies) - 1
+        array.push(all_signals, array.get(volatility_strategies, i))
+    for i = 0 to array.size(volume_strategies) - 1
+        array.push(all_signals, array.get(volume_strategies, i))
+    
+    consensus = 0.0
+    if array.size(all_signals) > 0
+        for i = 0 to array.size(all_signals) - 1
+            consensus += array.get(all_signals, i)
+        consensus := consensus / array.size(all_signals)
+    
+    consensus
+
+// ============================================
+// MARKET CONDITION DETECTION
+// ============================================
+
+detect_market_condition(src, vol, tf) =>
+    sma20 = ta.sma(src, 20)
+    sma10 = ta.sma(src, 10)
+    price_change = (src - src[14]) / src[14]
+    volatility = (math.max(high, 14) - math.min(low, 14)) / src[14]
+    
+    condition = "ranging"
+    strength = 0.0
+    
+    if volatility > 0.05
+        condition := "high_volatility"
+        strength := volatility * 10.0
+    else if math.abs(price_change) > 0.01
+        condition := "trending"
+        strength := math.abs(price_change) * 100.0
+    else
+        condition := "ranging"
+        strength := 25.0
+    
+    {condition, strength}
+
+// ============================================
+// VOLUME CONFIRMATION
+// ============================================
+
+check_volume_confirmation(current_vol, vol_array) =>
+    avg_volume = ta.sma(vol_array, 20)
+    ratio = current_vol / avg_volume
+    confirmed = ratio >= volume_threshold
+    {confirmed, ratio}
+
+// ============================================
+// SIGNAL CLUSTERING FILTER
+// ============================================
+
+check_signal_clustering(signal_array) =>
+    if array.size(signal_array) < 5
+        {false, 1.0}
+    else
+        recent_signals = array.new<float>()
+        for i = array.size(signal_array) - 5 to array.size(signal_array) - 1
+            if i >= 0
+                array.push(recent_signals, array.get(signal_array, i))
+        
+        avg_change = 0.0
+        if array.size(recent_signals) > 1
+            for i = 1 to array.size(recent_signals) - 1
+                avg_change += math.abs(array.get(recent_signals, i) - array.get(recent_signals, i - 1))
+            avg_change := avg_change / (array.size(recent_signals) - 1)
+        
+        recent_change = array.size(recent_signals) > 1 ? 
+                       math.abs(array.get(recent_signals, array.size(recent_signals) - 1) - 
+                               array.get(recent_signals, array.size(recent_signals) - 2)) : 0.0
+        
+        is_clustered = recent_change > avg_change * 1.5
+        adjustment = is_clustered ? 0.8 : 1.0
+        
+        {is_clustered, adjustment}
+
+// ============================================
+// MAIN CALCULATION
+// ============================================
+
+// Source data
+src = close
+
+// Calculate RSI
+rsi_values = calculate_rsi(src, rsi_length)
+current_rsi = array.size(rsi_values) > 0 ? array.get(rsi_values, array.size(rsi_values) - 1) : 50.0
+
+// Calculate MACD
+macd_data = calculate_macd(src, macd_fast, macd_slow, macd_signal)
+current_macd = array.size(macd_data.macd) > 0 ? array.get(macd_data.macd, array.size(macd_data.macd) - 1) : 0.0
+current_signal_line = array.size(macd_data.signal) > 0 ? array.get(macd_data.signal, array.size(macd_data.signal) - 1) : 0.0
+
+// Get timeframe-specific thresholds
+{strong_threshold, weak_threshold} = get_signal_thresholds(current_timeframe)
+
+// Calculate strategies
+rsi_signals = calculate_rsi_strategy(rsi_values, current_timeframe, 3)
+macd_signals = calculate_macd_strategy(macd_data, current_timeframe)
+strategy_consensus = use_combined_strategy ? calculate_strategy_consensus(rsi_values, macd_data, volume, current_timeframe) : 0.0
+
+// Get latest signals
+latest_rsi_signal = array.size(rsi_signals) > 0 ? array.get(rsi_signals, array.size(rsi_signals) - 1) : 0.0
+latest_macd_signal = array.size(macd_signals) > 0 ? array.get(macd_signals, array.size(macd_signals) - 1) : 0.0
+
+// Combined signal calculation
+traditional_signal = use_rsi_strategy and use_macd_strategy ? (latest_rsi_signal + latest_macd_signal) / 2.0 : 
+                    use_rsi_strategy ? latest_rsi_signal : 
+                    use_macd_strategy ? latest_macd_signal : 0.0
+
+combined_signal = use_combined_strategy ? 
+                  (strategy_consensus * strategy_weight_combined) + (traditional_signal * strategy_weight_traditional) : 
+                  traditional_signal
+
+// Market condition detection
+market_condition = detect_market_condition(src, volume, current_timeframe)
+
+// Volume confirmation
+volume_check = check_volume_confirmation(volume, volume)
+
+// Signal clustering filter (simplified)
+clustering_check = enable_signal_clustering ? check_signal_clustering(array.from(combined_signal)) : {false, 1.0}
+
+// Apply filters
+validated_signal = combined_signal
+if market_condition.condition == "high_volatility" and not volume_check.confirmed
+    validated_signal *= 0.7
+
+if math.abs(validated_signal) < 0.4 and not volume_check.confirmed
+    validated_signal *= 0.5
+
+if market_condition.condition == "ranging" and math.abs(validated_signal) < 0.3
+    validated_signal := 0.0
+
+if clustering_check.is_clustered
+    validated_signal *= clustering_check.adjustment
+
+// Final signal classification
+final_signal = 0.0
+if validated_signal >= strong_threshold
+    final_signal := 1.0
+else if validated_signal <= -strong_threshold
+    final_signal := -1.0
+else if math.abs(validated_signal) >= weak_threshold
+    final_signal := validated_signal > 0.0 ? 0.5 : -0.5
+
+// Confidence calculation
+base_confidence = 50.0
+signal_strength = math.abs(final_signal)
+momentum_strength = math.abs(current_macd - current_signal_line)
+
+// Enhanced confidence based on multiple factors
+confidence = base_confidence
+
+// Signal strength bonus
+if signal_strength >= 0.8
+    confidence += 25.0
+else if signal_strength >= 0.6
+    confidence += 15.0
+else if signal_strength >= 0.4
+    confidence += 10.0
+else if signal_strength >= 0.2
+    confidence += 5.0
+else
+    confidence -= 15.0
+
+// Market condition adjustment
+if market_condition.condition == "trending"
+    confidence += 10.0
+else if market_condition.condition == "ranging"
+    confidence -= 10.0
+else if market_condition.condition == "high_volatility"
+    confidence -= 20.0
+
+// Volume confirmation bonus
+if volume_check.confirmed
+    confidence += 10.0
+else
+    confidence -= 10.0
+
+// Momentum bonus
+confidence += math.min(15.0, momentum_strength * 1000.0)
+
+// Extreme RSI conditions
+if final_signal > 0.0 and (current_rsi <= 30.0 or (current_macd > current_signal_line))
+    confidence += 10.0
+else if final_signal < 0.0 and (current_rsi >= 70.0 or (current_macd < current_signal_line))
+    confidence += 10.0
+
+// Ensure confidence bounds
+confidence := math.max(25.0, math.min(95.0, confidence))
+
+// Signal text
+signal_text = final_signal >= 0.5 ? "BUY" : final_signal <= -0.5 ? "SELL" : final_signal > 0.1 ? "BUY*" : final_signal < -0.1 ? "SELL*" : "HOLD"
+
+// ============================================
+// PLOTTING AND DISPLAY
+// ============================================
+
+// Main signal display
+if show_signals and final_signal != final_signal[1]
+    if final_signal > 0
+        label.new(bar_index, low, "BUY\n" + str.tostring(confidence, "#.#") + "%", 
+                 color=color.new(color.green, 0), textcolor=color.white, 
+                 style=label.style_label_up, size=size.normal)
+    else if final_signal < 0
+        label.new(bar_index, high, "SELL\n" + str.tostring(confidence, "#.#") + "%", 
+                 color=color.new(color.red, 0), textcolor=color.white, 
+                 style=label.style_label_down, size=size.normal)
+
+// Plot background color based on signal
+bgcolor_color = final_signal > 0.5 ? color.new(color.green, 95) : 
+               final_signal < -0.5 ? color.new(color.red, 95) : 
+               final_signal > 0.1 ? color.new(color.green, 98) : 
+               final_signal < -0.1 ? color.new(color.red, 98) : 
+               color.new(color.gray, 98)
+bgcolor(bgcolor_color)
+
+// ============================================
+// ADDITIONAL INDICATORS PLOTTING
+// ============================================
+
+// Plot RSI
+if show_rsi_macd
+    plot(current_rsi, title="RSI", color=color.blue, linewidth=2)
+    hline(70, "RSI Overbought", color=color.red, linestyle=hline.style_dashed)
+    hline(30, "RSI Oversold", color=color.green, linestyle=hline.style_dashed)
+    hline(50, "RSI Neutral", color=color.gray, linestyle=hline.style_dotted)
+
+// Plot MACD in separate pane
+if show_rsi_macd
+    newPane = input.bool(false, "Show MACD in Separate Pane", group=group_display)
+    if newPane
+        plot(current_macd, title="MACD", color=color.blue)
+        plot(current_signal_line, title="Signal", color=color.red)
+        plot(current_macd - current_signal_line, title="Histogram", color=color.gray, style=plot.style_histogram)
+
+// ============================================
+// TABLE FOR STRATEGY INFORMATION
+// ============================================
+
+if show_strategy_info and barstate.islast
+    var table info_table = table.new(position.top_right, 2, 10, bgcolor=color.white, border_width=1)
+    
+    table.cell(info_table, 0, 0, "Crypto Trading Signals", text_color=color.black, text_size=size.normal)
+    table.cell(info_table, 1, 0, "24 Strategies", text_color=color.black, text_size=size.normal)
+    
+    table.cell(info_table, 0, 1, "Current Signal:", text_color=color.black, text_size=size.small)
+    table.cell(info_table, 1, 1, signal_text, 
+              text_color=final_signal > 0 ? color.green : final_signal < 0 ? color.red : color.gray, 
+              text_size=size.small)
+    
+    table.cell(info_table, 0, 2, "Confidence:", text_color=color.black, text_size=size.small)
+    table.cell(info_table, 1, 2, str.tostring(confidence, "#.#") + "%", 
+              text_color=confidence > 70 ? color.green : confidence > 50 ? color.yellow : color.red, 
+              text_size=size.small)
+    
+    table.cell(info_table, 0, 3, "RSI:", text_color=color.black, text_size=size.small)
+    table.cell(info_table, 1, 3, str.tostring(current_rsi, "#.#"), 
+              text_color=current_rsi > 70 ? color.red : current_rsi < 30 ? color.green : color.gray, 
+              text_size=size.small)
+    
+    table.cell(info_table, 0, 4, "MACD:", text_color=color.black, text_size=size.small)
+    table.cell(info_table, 1, 4, str.tostring(current_macd, "#.####"), 
+              text_color=current_macd > current_signal_line ? color.green : color.red, 
+              text_size=size.small)
+    
+    table.cell(info_table, 0, 5, "Market Condition:", text_color=color.black, text_size=size.small)
+    table.cell(info_table, 1, 5, market_condition.condition, 
+              text_color=market_condition.condition == "trending" ? color.green : 
+                        market_condition.condition == "high_volatility" ? color.red : color.gray, 
+              text_size=size.small)
+    
+    table.cell(info_table, 0, 6, "Volume Check:", text_color=color.black, text_size=size.small)
+    table.cell(info_table, 1, 6, volume_check.confirmed ? "✓ Confirmed" : "✗ Weak", 
+              text_color=volume_check.confirmed ? color.green : color.red, 
+              text_size=size.small)
+    
+    table.cell(info_table, 0, 7, "Timeframe:", text_color=color.black, text_size=size.small)
+    table.cell(info_table, 1, 7, current_timeframe, text_color=color.black, text_size=size.small)
+    
+    table.cell(info_table, 0, 8, "Strategy Weight:", text_color=color.black, text_size=size.small)
+    table.cell(info_table, 1, 8, str.tostring(strategy_weight_combined, "#.#"), text_color=color.black, text_size=size.small)
+    
+    table.cell(info_table, 0, 9, "55 Indicators", text_color=color.black, text_size=size.small)
+    table.cell(info_table, 1, 9, "Enhanced System", text_color=color.black, text_size=size.small)
+
+// ============================================
+// ALERTS
+// ============================================
+
+// Alert conditions
+alertcondition(final_signal > 0.5 and final_signal[1] <= 0.5, title="Buy Signal Alert", message="🚨 BUY SIGNAL DETECTED! Confidence: {{plot('confidence')}}%")
+alertcondition(final_signal < -0.5 and final_signal[1] >= -0.5, title="Sell Signal Alert", message="🚨 SELL SIGNAL DETECTED! Confidence: {{plot('confidence')}}%")
+alertcondition(final_signal > 0.1 and final_signal[1] <= 0.1 and confidence > confidence_threshold, title="Weak Buy Alert", message="📈 Weak BUY signal detected. Confidence: {{plot('confidence')}}%")
+alertcondition(final_signal < -0.1 and final_signal[1] >= -0.1 and confidence > confidence_threshold, title="Weak Sell Alert", message="📉 Weak SELL signal detected. Confidence: {{plot('confidence')}}%")
+
+// ============================================
+// EXPORT DATA (for strategy testing)
+// ============================================
+
+plot(final_signal, title="Final Signal", color=final_signal > 0 ? color.green : final_signal < 0 ? color.red : color.gray, linewidth=3)
+plot(confidence, title="Confidence", color=color.yellow, linewidth=2, display=display.none)
+
+// ============================================
+// COMPREHENSIVE SIGNAL QUALITY METRICS
+// ============================================
+
+// Signal quality score (0-100)
+signal_quality = 0.0
+
+// Base score from confidence
+signal_quality += confidence * 0.4
+
+// Strategy consensus strength
+consensus_strength = math.abs(strategy_consensus) * 25.0
+signal_quality += consensus_strength
+
+// Market condition alignment
+alignment_bonus = market_condition.condition == "trending" ? 15.0 : 
+                 market_condition.condition == "high_volatility" ? 5.0 : 10.0
+signal_quality += alignment_bonus
+
+// Volume confirmation
+volume_bonus = volume_check.confirmed ? 10.0 : 0.0
+signal_quality += volume_bonus
+
+// Signal strength
+strength_bonus = signal_strength * 20.0
+signal_quality += strength_bonus
+
+signal_quality := math.min(100.0, signal_quality)
+
+// Plot signal quality
+plot(signal_quality, title="Signal Quality", color=color.purple, linewidth=2, display=display.none)
