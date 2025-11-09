@@ -11,12 +11,19 @@ I've created a complete TradingView Pine Script indicator that replicates the so
 - **Advanced Validation**: Multi-layer filtering (volume, clustering, market conditions)
 - **Timeframe Optimization**: Adaptive thresholds for all timeframes (1m to 1d)
 - **Professional Interface**: Real-time info table, visual signals, alerts
+- **🎯 Direct Price Chart Signals**: Buy/sell markers plotted directly on your chart
+  - **Strong Signals**: Green up arrows (BUY), Red down arrows (SELL)
+  - **Medium Signals**: Green/Orange circles for moderate confidence
+  - **Weak Signals**: Cyan/Purple labels for early warnings
 - **720+ lines of code**: Complete implementation of your sophisticated system
 
 ### 2. **Simplified Indicator** - `PoneCode6_Simplified_TV_Indicator.pine`
 - **Lightweight Version**: Essential 24 strategies without complex validation
 - **Fast Performance**: Optimized for real-time trading
 - **Clean Interface**: Minimalist design with key information
+- **🎯 Direct Price Chart Signals**: Clear buy/sell arrows on chart
+  - **Strong Buy**: Green upward arrows with "BUY" text
+  - **Strong Sell**: Red downward arrows with "SELL" text
 - **350+ lines of code**: Streamlined for ease of use
 
 ### 3. **Complete Documentation** - `TradingView_Indicator_Usage_Guide.md`
@@ -33,6 +40,13 @@ I've created a complete TradingView Pine Script indicator that replicates the so
 - **MACD Strategy**: 12,26,9 with EMA calculations
 - **Combined Strategy**: 60% strategy consensus + 40% traditional indicators
 - **Signal Classification**: -1 (SELL), 0 (HOLD), 1 (BUY) with confidence levels
+
+### ✅ **Direct Price Chart Integration**
+- **Visual Buy/Sell Markers**: Signals appear directly on your price chart
+- **Multi-Level Signals**: Different shapes for strong, medium, and weak signals
+- **Real-Time Updates**: Instant signal generation as price action develops
+- **No Secondary Windows**: All trading signals are visible on the main chart
+- **Mobile Friendly**: Chart markers work on TradingView mobile app
 
 ### ✅ **Advanced Features**
 - **Volume Confirmation**: Above-average volume validation

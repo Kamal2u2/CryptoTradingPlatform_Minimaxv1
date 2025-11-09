@@ -74,12 +74,37 @@ Enable Signal Clustering Filter: True
 
 ## 📈 Signal Interpretation
 
-### Signal Types
-- **BUY**: Strong buy signal (≥0.5)
-- **SELL**: Strong sell signal (≤-0.5)
-- **BUY***: Weak buy signal (0.1 to 0.5)
-- **SELL***: Weak sell signal (-0.5 to -0.1)
-- **HOLD**: No significant signal
+### How to Read Price Chart Signals
+When you see these markers appear directly on your chart:
+
+#### Strong Buy Signals (Green Up Arrows)
+- **What it means**: Strong bullish momentum detected
+- **Action**: Consider entering long positions
+- **Best for**: Major trend reversals or breakouts
+
+#### Strong Sell Signals (Red Down Arrows)  
+- **What it means**: Strong bearish momentum detected
+- **Action**: Consider entering short positions or closing longs
+- **Best for**: Major trend reversals or breakdowns
+
+#### Medium Signals (Circles)
+- **What it means**: Moderate momentum with good confirmation
+- **Action**: Consider with additional analysis
+- **Best for**: Pullback entries in trending markets
+
+#### Weak Signals (Labels)
+- **What it means**: Early warning signals
+- **Action**: Monitor closely, wait for confirmation
+- **Best for**: Early position building or exit preparation
+
+### Signal Strength Classification
+- **BUY**: Strong buy signal (≥0.5) → Green Up Arrows
+- **SELL**: Strong sell signal (≤-0.5) → Red Down Arrows
+- **BUY* (Medium)**: Medium buy signal (0.3 to 0.5) → Green Circles
+- **SELL* (Medium)**: Medium sell signal (-0.5 to -0.3) → Orange Circles
+- **W-BUY**: Weak buy signal (0.1 to 0.3) → Cyan Labels
+- **W-SELL**: Weak sell signal (-0.3 to -0.1) → Purple Labels
+- **HOLD**: No significant signal → No markers
 
 ### Confidence Levels
 - **80-95%**: Very High Confidence - Strong signals with multiple confirmations
@@ -94,10 +119,25 @@ Enable Signal Clustering Filter: True
 
 ## 🎨 Visual Elements
 
-### On-Chart Signals
-- **Green Labels**: Buy signals with confidence percentage
-- **Red Labels**: Sell signals with confidence percentage
-- **Background Color**: Subtle signal strength indication
+### Direct Price Chart Signals
+The indicator now plots buy/sell signals directly on your price chart with clear visual markers:
+
+#### Strong Signals (High Confidence >70%)
+- **🟢 Green Upward Arrows + "BUY" Text**: Strong buy signals
+- **🔴 Red Downward Arrows + "SELL" Text**: Strong sell signals
+
+#### Medium Signals (Confidence >50%)
+- **🟢 Green Circles + "BUY" Text**: Medium buy signals
+- **🟠 Orange Circles + "SELL" Text**: Medium sell signals
+
+#### Weak Signals (Above Confidence Threshold)
+- **🔵 Cyan Labels + "W-BUY" Text**: Weak buy signals
+- **🟣 Purple Labels + "W-SELL" Text**: Weak sell signals
+
+### Sub-Panels
+- **RSI Panel**: Shows RSI with overbought (70) and oversold (30) levels
+- **MACD Panel**: Shows MACD line, signal line, and histogram
+- **Strategy Info Table**: Live display of all key metrics and analysis
   - Light Green: Weak buy signals
   - Bright Green: Strong buy signals
   - Light Red: Weak sell signals

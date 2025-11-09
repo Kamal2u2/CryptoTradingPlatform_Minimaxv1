@@ -340,6 +340,30 @@ if show_info_table and barstate.islast
               text_color=color.blue, text_size=size.small)
 
 // ============================================
+// PRICE CHART SIGNALS (BUY/SELL MARKERS)
+// ============================================
+
+// Strong Buy Signals - Green Upward Arrows
+plotshape(final_signal > 0.5 and final_signal[1] <= 0.5, 
+          title="PoneCode 6 Buy Signal", 
+          location=location.belowbar, 
+          color=color.green, 
+          style=shape.triangleup, 
+          size=size.normal, 
+          text="BUY", 
+          textcolor=color.white)
+
+// Strong Sell Signals - Red Downward Arrows
+plotshape(final_signal < -0.5 and final_signal[1] >= -0.5, 
+          title="PoneCode 6 Sell Signal", 
+          location=location.abovebar, 
+          color=color.red, 
+          style=shape.triangledown, 
+          size=size.normal, 
+          text="SELL", 
+          textcolor=color.white)
+
+// ============================================
 // ALERTS
 // ============================================
 

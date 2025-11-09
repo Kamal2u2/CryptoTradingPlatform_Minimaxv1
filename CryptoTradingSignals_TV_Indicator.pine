@@ -667,6 +667,70 @@ if show_strategy_info and barstate.islast
     table.cell(info_table, 1, 9, "Enhanced System", text_color=color.black, text_size=size.small)
 
 // ============================================
+// PRICE CHART SIGNALS (BUY/SELL MARKERS)
+// ============================================
+
+// Strong Buy Signals - Green Upward Arrows
+plotshape(final_signal > 0.5 and final_signal[1] <= 0.5 and confidence > 70, 
+          title="Strong Buy Signal", 
+          location=location.belowbar, 
+          color=color.green, 
+          style=shape.triangleup, 
+          size=size.normal, 
+          text="BUY", 
+          textcolor=color.white)
+
+// Strong Sell Signals - Red Downward Arrows
+plotshape(final_signal < -0.5 and final_signal[1] >= -0.5 and confidence > 70, 
+          title="Strong Sell Signal", 
+          location=location.abovebar, 
+          color=color.red, 
+          style=shape.triangledown, 
+          size=size.normal, 
+          text="SELL", 
+          textcolor=color.white)
+
+// Medium Buy Signals - Green Circles
+plotshape(final_signal > 0.3 and final_signal[1] <= 0.3 and confidence > 50, 
+          title="Medium Buy Signal", 
+          location=location.belowbar, 
+          color=color.lime, 
+          style=shape.circle, 
+          size=size.small, 
+          text="BUY", 
+          textcolor=color.black)
+
+// Medium Sell Signals - Red Circles
+plotshape(final_signal < -0.3 and final_signal[1] >= -0.3 and confidence > 50, 
+          title="Medium Sell Signal", 
+          location=location.abovebar, 
+          color=color.orange, 
+          style=shape.circle, 
+          size=size.small, 
+          text="SELL", 
+          textcolor=color.white)
+
+// Weak Buy Signals - Green Dots
+plotshape(final_signal > 0.1 and final_signal[1] <= 0.1 and confidence > confidence_threshold, 
+          title="Weak Buy Signal", 
+          location=location.belowbar, 
+          color=color.aqua, 
+          style=shape.labeldown, 
+          size=size.tiny, 
+          text="W-BUY", 
+          textcolor=color.black)
+
+// Weak Sell Signals - Red Dots
+plotshape(final_signal < -0.1 and final_signal[1] >= -0.1 and confidence > confidence_threshold, 
+          title="Weak Sell Signal", 
+          location=location.abovebar, 
+          color=color.purple, 
+          style=shape.labelup, 
+          size=size.tiny, 
+          text="W-SELL", 
+          textcolor=color.white)
+
+// ============================================
 // ALERTS
 // ============================================
 
